@@ -94,7 +94,7 @@ Console.WriteLine(reply?.content ?? "Timed out waiting for a response.");
 
 ## 3. Upload a file to a topic and check indexing status
 
-Upload a document into a topic, then poll the owning profile's indexing status. `UploadFileAsync` takes a `Stream`, the topic identifiers, the target file name, and a `FileScope` (`Profile` or `Agent`). Indexing runs server-side after upload, so poll `GetIndexingStatusAsync` until it reports completion.
+Upload a document into a topic, then poll the owning profile's indexing status. `UploadFileAsync` takes a `Stream`, the topic identifiers, the target file name, and a `FileScope`. Indexing runs server-side after upload, so poll `GetIndexingStatusAsync` until it reports completion.
 
 ```csharp
 using XRCopilotLab.Client;
@@ -109,7 +109,7 @@ bool uploaded = await client.Topics.UploadFileAsync(
     "company-id",
     "topic-id",
     "document.pdf",
-    FileScope.Profile);   // FileScope.Profile = 0, FileScope.Agent = 1
+    FileScope.None);      // FileScope.None — profile-scoped upload (the API receives the raw int value)
 
 Console.WriteLine(uploaded ? "Upload accepted." : "Upload failed.");
 
