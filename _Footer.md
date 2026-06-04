@@ -1,1 +1,1 @@
-© Hevolus Innovation — [XRCopilot](https://xrcopilotlab.hevolus.it) · This documentation is maintained by the XRCopilot team.
+© Hevolus Innovation · [XRCopilot](https://xrcopilotlab.hevolus.it) · Maintained by the XRCopilot team.

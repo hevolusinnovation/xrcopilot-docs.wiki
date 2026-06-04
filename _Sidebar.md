@@ -1,4 +1,4 @@
-**[🏠 Overview](Home)**
+**[Overview](Home)**
 
 **Getting Started**
 - [Getting Started](Getting-Started)
@@ -19,7 +19,7 @@
 
 **Administration**
 - [Administrator Guide](Administrator-Guide)
-- [User Manuals](User-Manuals)
 
-**Releases**
+**Reference**
+- [User Manuals](User-Manuals)
 - [Changelog](Changelog)
