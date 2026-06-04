@@ -118,7 +118,7 @@ In the agent task's **Execution Policy** tab:
 | **Max retries (execution)** | How many times the agent itself is retried on internal failures | 0 |
 | **Webhook max retries** | How many times the outbound webhook is retried (separately) | 3 |
 
-Webhook retries use backoff between attempts (configurable retry delay, default 30s).
+Webhook delivery retries use exponential backoff between attempts (15s, 30s, 60s; not configurable). Execution retries (the "Max retries" row above) use a separate configurable delay (`retryDelaySeconds`, default 30s).
 
 ---
 
