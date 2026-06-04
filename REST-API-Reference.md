@@ -17,6 +17,8 @@ This document provides comprehensive documentation for the XRCopilot Public REST
 - [Common API](#common-api)
 - [Models Reference](#models-reference)
 - [Error Handling](#error-handling)
+- [Rate Limits](#rate-limits)
+- [Supported Languages](#supported-languages)
 
 ---
 
@@ -31,7 +33,7 @@ The XRCopilotLab REST API enables you to programmatically manage topics, profile
 All API requests require authentication using a subscription key passed in the header.
 
 **Header:**
-```
+```text
 Ocp-Apim-Subscription-Key: your-subscription-key
 ```
 
@@ -45,7 +47,7 @@ curl -X GET "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/to
 
 ## Base URL
 
-```
+```text
 https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/
 ```
 
@@ -70,7 +72,7 @@ Topics are containers that organize profiles, agents, and files within a company
 Retrieves all topics for a company.
 
 **Endpoint:**
-```
+```http
 GET /topics/{companyId}
 ```
 
@@ -112,7 +114,7 @@ curl -X GET "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/to
 Retrieves a specific topic.
 
 **Endpoint:**
-```
+```http
 GET /topics/{companyId}/{topicId}/pub
 ```
 
@@ -151,7 +153,7 @@ curl -X GET "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/to
 Creates a new topic or updates an existing one.
 
 **Endpoint:**
-```
+```http
 POST /topics
 ```
 
@@ -208,7 +210,7 @@ curl -X POST "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/t
 Deletes a topic and all associated resources (profiles, agents, files).
 
 **Endpoint:**
-```
+```http
 DELETE /topics/{companyId}/{topicId}
 ```
 
@@ -238,7 +240,7 @@ Manage files within topics for document indexing and agent knowledge.
 Uploads a file to a topic. ZIP files are automatically extracted.
 
 **Endpoint:**
-```
+```http
 POST /topics/files/{companyId}/{topicId}/{fileName}/{scope}
 ```
 
@@ -280,7 +282,7 @@ curl -X POST "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/t
 Gets a temporary SAS URL for downloading a file (valid for 5 hours).
 
 **Endpoint:**
-```
+```http
 GET /topics/files/{companyId}/{topicId}/{fileName}/url
 ```
 
@@ -303,7 +305,7 @@ curl -X GET "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/to
 ```
 
 **Example Response:**
-```
+```text
 "https://storageaccount.blob.core.windows.net/sales-kb/product-manual.pdf?sv=2021-06-08&se=2024-01-15T15%3A00%3A00Z&sr=b&sp=r&sig=..."
 ```
 
@@ -314,7 +316,7 @@ curl -X GET "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/to
 Deletes a file from a topic.
 
 **Endpoint:**
-```
+```http
 DELETE /topics/files/{companyId}/{topicId}/{fileName}
 ```
 
@@ -345,7 +347,7 @@ curl -X DELETE "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public
 Deletes multiple files in a single request.
 
 **Endpoint:**
-```
+```http
 POST /topics/files/multidelete
 ```
 
@@ -398,7 +400,7 @@ Profiles contain indexed documents used for RAG (Retrieval-Augmented Generation)
 Retrieves all profiles for a topic.
 
 **Endpoint:**
-```
+```http
 GET /profiles/{companyId}/{topicId}
 ```
 
@@ -446,7 +448,7 @@ curl -X GET "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/pr
 Retrieves a specific profile.
 
 **Endpoint:**
-```
+```http
 GET /profiles/{companyId}/{topicId}/{profileId}/pub
 ```
 
@@ -487,7 +489,7 @@ curl -X GET "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/pr
 Creates a new profile or updates an existing one.
 
 **Endpoint:**
-```
+```http
 POST /profiles
 ```
 
@@ -546,7 +548,7 @@ curl -X POST "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/p
 Deletes a profile and its search index.
 
 **Endpoint:**
-```
+```http
 DELETE /profiles/{companyId}/{topicId}/{profileId}
 ```
 
@@ -570,7 +572,7 @@ curl -X DELETE "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public
 Activates or deactivates a profile's search index. Activation triggers document indexing.
 
 **Endpoint:**
-```
+```http
 POST /profiles/{companyId}/{topicId}/{profileId}/activateIndex
 ```
 
@@ -608,7 +610,7 @@ curl -X POST "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/p
 Gets the current indexing status of a profile.
 
 **Endpoint:**
-```
+```http
 GET /profiles/indexing/{companyId}/{topicId}/{profileId}/check/status
 ```
 
@@ -661,7 +663,7 @@ Agents are AI assistants that use profiles for knowledge retrieval.
 Retrieves all agents for a topic.
 
 **Endpoint:**
-```
+```http
 GET /agents/{companyId}/{topicId}
 ```
 
@@ -707,7 +709,7 @@ curl -X GET "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/ag
 Retrieves a specific agent.
 
 **Endpoint:**
-```
+```http
 GET /agents/{companyId}/{topicId}/{agentId}/pub
 ```
 
@@ -759,7 +761,7 @@ curl -X GET "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/ag
 Creates a new agent or updates an existing one.
 
 **Endpoint:**
-```
+```http
 POST /agents
 ```
 
@@ -825,7 +827,7 @@ curl -X POST "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/a
 Deletes an agent.
 
 **Endpoint:**
-```
+```http
 DELETE /agents/{companyId}/{topicId}/{agentId}
 ```
 
@@ -849,7 +851,7 @@ curl -X DELETE "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public
 Activates or deactivates an agent.
 
 **Endpoint:**
-```
+```http
 POST /agents/{companyId}/{topicId}/{agentId}
 ```
 
@@ -891,7 +893,7 @@ Conduct AI-powered conversations with agents.
 Gets the welcome message for an agent.
 
 **Endpoint:**
-```
+```http
 GET /agents/{companyId}/{topicId}/{agentId}/{endpointId}/welcome/{language}
 ```
 
@@ -932,7 +934,7 @@ curl -X GET "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/ag
 Sends a message to an agent and receives a response.
 
 **Endpoint:**
-```
+```http
 POST /agents/{companyId}/{topicId}/{agentId}/{endpointId}/chat
 ```
 
@@ -1066,7 +1068,7 @@ curl -X POST "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/a
 Retrieves conversation history.
 
 **Endpoint:**
-```
+```http
 GET /agents/{companyId}/{topicId}/{agentId}/conversations/{conversationId}
 ```
 
@@ -1146,7 +1148,7 @@ curl -X GET "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/ag
 Deletes a conversation's history.
 
 **Endpoint:**
-```
+```http
 DELETE /agents/conversations/{conversationId}
 ```
 
@@ -1179,7 +1181,7 @@ Multi-agent orchestrator workflows. Executions are dispatched asynchronously: `P
 Retrieves the orchestrators defined for a company.
 
 **Endpoint:**
-```
+```http
 GET /orchestrators/{companyId}
 ```
 
@@ -1220,7 +1222,7 @@ curl -X GET "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/or
 Retrieves the full definition of a single orchestrator (steps, connections, endpoints).
 
 **Endpoint:**
-```
+```http
 GET /orchestrators/{companyId}/{orchestratorId}
 ```
 
@@ -1259,7 +1261,7 @@ GET /orchestrators/{companyId}/{orchestratorId}
 Validates an orchestrator definition without persisting it.
 
 **Endpoint:**
-```
+```http
 POST /orchestrators/validate
 ```
 
@@ -1283,7 +1285,7 @@ POST /orchestrators/validate
 Dispatches an orchestrator run. The endpoint returns immediately with `202 Accepted` and an `ExecutionHandle`; the orchestrator runs asynchronously. Subscribe to `GET /orchestrations/{executionId}/stream` (SSE) or poll `GET /orchestrations/{executionId}/status` to observe progress.
 
 **Endpoint:**
-```
+```http
 POST /orchestrators/{companyId}/{orchestratorId}/execute
 ```
 
@@ -1327,7 +1329,7 @@ POST /orchestrators/{companyId}/{orchestratorId}/execute
 ```
 
 The `Location` response header points to the status snapshot:
-```
+```text
 Location: /api/orchestrations/ECA60D63-9038-4222-B080-FEAE4131EA43/status
 ```
 
@@ -1345,7 +1347,7 @@ Location: /api/orchestrations/ECA60D63-9038-4222-B080-FEAE4131EA43/status
 Submits a user response to a paused execution and resumes it. Like `execute`, this is fire-and-forget and returns `202 Accepted` with an `ExecutionHandle`.
 
 **Endpoint:**
-```
+```http
 POST /orchestrations/resume/{interactionId}
 ```
 
@@ -1401,7 +1403,7 @@ POST /orchestrations/resume/{interactionId}
 Returns a snapshot of an orchestration execution. Use this for polling (alternative to SSE) and to recover terminal results after a disconnect.
 
 **Endpoint:**
-```
+```http
 GET /orchestrations/{executionId}/status
 ```
 
@@ -1444,7 +1446,7 @@ GET /orchestrations/{executionId}/status
 Server-Sent Events stream of every orchestration event. Auto-reconnect with `Last-Event-ID` is supported for transparent resume across network drops.
 
 **Endpoint:**
-```
+```http
 GET /orchestrations/{executionId}/stream
 ```
 
@@ -1463,7 +1465,7 @@ GET /orchestrations/{executionId}/stream
 
 **Response:** `200 OK`, `Content-Type: text/event-stream; charset=utf-8`. Each frame follows the standard SSE format:
 
-```
+```text
 id: ECA60D63-9038-4222-B080-FEAE4131EA43::5
 event: stepCompleted
 data: {"seq":5,"timestamp":"2026-05-06T09:20:50.123Z","stepId":"step-1","payload":{…}}
@@ -1520,7 +1522,7 @@ After a terminal event the server closes the connection. After a soft close (no 
 Requests cancellation of a running execution. Idempotent — calling it on a terminal or already-cancelling execution returns success.
 
 **Endpoint:**
-```
+```http
 POST /orchestrators/{companyId}/{orchestratorId}/executions/{executionId}/cancel
 ```
 
@@ -1543,7 +1545,7 @@ The orchestrator polls `cancelRequested` between steps and emits a terminal `can
 Uploads a file scoped to an orchestrator. Max 100 MB.
 
 **Endpoint:**
-```
+```http
 POST /orchestrators/files/{companyId}/{orchestratorId}/{fileName}/{scope}
 ```
 
@@ -1563,7 +1565,7 @@ POST /orchestrators/files/{companyId}/{orchestratorId}/{fileName}/{scope}
 Returns a read-only SAS URL for a file in orchestrator storage.
 
 **Endpoint:**
-```
+```http
 GET /orchestrators/files/{companyId}/{orchestratorId}/url
 ```
 
@@ -1580,7 +1582,7 @@ GET /orchestrators/files/{companyId}/{orchestratorId}/url
 ### Delete Orchestrator File
 
 **Endpoint:**
-```
+```http
 DELETE /orchestrators/files/{companyId}/{orchestratorId}/{fileName}
 ```
 
@@ -1597,7 +1599,7 @@ Common utilities for voices and text-to-speech.
 Retrieves available voices for text-to-speech.
 
 **Endpoint:**
-```
+```http
 GET /common/voices
 ```
 
@@ -1646,7 +1648,7 @@ curl -X GET "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/co
 Converts text to speech audio.
 
 **Endpoint:**
-```
+```http
 POST /common/speech
 ```
 
@@ -1956,7 +1958,7 @@ Returned by `POST /execute` and `POST /resume` (HTTP `202 Accepted`).
 
 ### OrchestrationEvent (assembled by an SSE consumer)
 
-This is the logical shape an SDK reconstructs from each SSE frame — `id` and `eventType` come from the `id:` / `event:` SSE control lines, the rest is parsed from the `data:` JSON. (See *Stream Execution Events (SSE)* above for the on-wire format.)
+This is the logical shape an SDK reconstructs from each SSE frame — `id` and `eventType` come from the `id:` / `event:` SSE control lines, the rest is parsed from the `data:` JSON. (See [Stream Execution Events (SSE)](#stream-execution-events-sse) above for the on-wire format.)
 
 ```json
 {
