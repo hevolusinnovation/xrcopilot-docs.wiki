@@ -13,6 +13,7 @@ This document provides comprehensive documentation for the XRCopilot Public REST
 - [Profiles API](#profiles-api)
 - [Agents API](#agents-api)
 - [Chat API](#chat-api)
+- [Orchestrators API](#orchestrators-api)
 - [Common API](#common-api)
 - [Models Reference](#models-reference)
 - [Error Handling](#error-handling)
@@ -1140,6 +1141,453 @@ curl -X GET "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/ag
 
 ---
 
+### Delete Conversation History
+
+Deletes a conversation's history.
+
+**Endpoint:**
+```
+DELETE /agents/conversations/{conversationId}
+```
+
+**Path Parameters:**
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `conversationId` | string | Yes | Conversation ID (UUID) |
+
+**Query Parameters:**
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `api-version` | string | Yes | API version |
+
+**Example Request:**
+```bash
+curl -X DELETE "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/agents/conversations/550e8400-e29b-41d4-a716-446655440000?api-version=2025-05-01" \
+  -H "Ocp-Apim-Subscription-Key: your-subscription-key"
+```
+
+**Response:** `200 OK` on success
+
+---
+
+## Orchestrators API
+
+Multi-agent orchestrator workflows. Executions are dispatched asynchronously: `POST /execute` and `POST /resume` return immediately with an `ExecutionHandle` (HTTP `202 Accepted`). Live progress is delivered via **Server-Sent Events** at `GET /orchestrations/{executionId}/stream`, or polled via `GET /orchestrations/{executionId}/status`.
+
+### List Orchestrators
+
+Retrieves the orchestrators defined for a company.
+
+**Endpoint:**
+```
+GET /orchestrators/{companyId}
+```
+
+**Query Parameters:**
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `api-version` | string | Yes | API version |
+| `filter` | string | No | Filter string to search orchestrators by name |
+| `list` | boolean | No | If `true`, returns lightweight summaries (no nested steps/connections) |
+
+**Example Request:**
+```bash
+curl -X GET "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/orchestrators/company-123?api-version=2025-05-01&list=true" \
+  -H "Ocp-Apim-Subscription-Key: your-subscription-key"
+```
+
+**Example Response:**
+```json
+[
+  {
+    "companyId": "company-123",
+    "orchestratorId": "weekly-cost-report",
+    "name": "Weekly Cost Variance Report",
+    "description": "Generates the weekly motorcycle production cost variance report",
+    "isActive": true,
+    "stepCount": 8,
+    "agentStepCount": 4,
+    "createdAt": "2026-04-12T08:30:00Z",
+    "updatedAt": "2026-05-04T14:22:11Z"
+  }
+]
+```
+
+---
+
+### Get Orchestrator
+
+Retrieves the full definition of a single orchestrator (steps, connections, endpoints).
+
+**Endpoint:**
+```
+GET /orchestrators/{companyId}/{orchestratorId}
+```
+
+**Query Parameters:**
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `api-version` | string | Yes | API version |
+
+**Example Response:**
+```json
+{
+  "companyId": "company-123",
+  "orchestratorId": "weekly-cost-report",
+  "name": "Weekly Cost Variance Report",
+  "isActive": true,
+  "steps": [
+    {
+      "stepId": "step-1",
+      "stepName": "Country selection",
+      "stepType": "UserQuestion",
+      "order": 0,
+      "displayOutput": false
+    }
+  ],
+  "connections": [],
+  "orchestratorEndpoints": []
+}
+```
+
+`stepType` is one of: `Agent`, `Condition`, `Switch`, `ParallelGroup`, `HandoffGroup`, `UserQuestion`, `Terminate`.
+
+---
+
+### Validate Orchestrator
+
+Validates an orchestrator definition without persisting it.
+
+**Endpoint:**
+```
+POST /orchestrators/validate
+```
+
+**Request Body:** an `Orchestrator` object (same shape as the response of `GET /orchestrators/{companyId}/{orchestratorId}`).
+
+**Example Response:**
+```json
+{
+  "isValid": false,
+  "errors": [
+    "Step 'Triage' is an Agent step but has no Agent specified"
+  ],
+  "warnings": []
+}
+```
+
+---
+
+### Start Execution
+
+Dispatches an orchestrator run. The endpoint returns immediately with `202 Accepted` and an `ExecutionHandle`; the orchestrator runs asynchronously. Subscribe to `GET /orchestrations/{executionId}/stream` (SSE) or poll `GET /orchestrations/{executionId}/status` to observe progress.
+
+**Endpoint:**
+```
+POST /orchestrators/{companyId}/{orchestratorId}/execute
+```
+
+**Query Parameters:**
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `api-version` | string | Yes | API version |
+
+**Request Body (`OrchestrationRequest`):**
+```json
+{
+  "message": "Generate the weekly cost variance report",
+  "executionId": "ECA60D63-9038-4222-B080-FEAE4131EA43",
+  "conversationId": "10e60d95-610c-437d-81f2-d3d48b89be7d",
+  "answerLanguage": "en",
+  "initialContext": { "country": "Bangladesh" },
+  "initiatedBy": "user-id",
+  "timeoutSeconds": 600,
+  "tempFiles": false
+}
+```
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `message` | string | Yes | Initial user prompt that initiates the orchestration |
+| `executionId` | string | No | Pre-allocated id (1-128 chars: `A-Z`, `a-z`, `0-9`, `-`, `_`). Lets the caller join the SSE stream the instant the handle returns. Auto-generated if omitted. |
+| `conversationId` | string | No | Conversation id to keep history across executions |
+| `answerLanguage` | string | No | `en`, `it`, `fr`, … or `xx` for multilingual |
+| `initialContext` | object | No | Map of context variables seeded into the orchestration state |
+| `initiatedBy` | string | No | User/system that started the execution |
+| `timeoutSeconds` | integer | No | Per-execution wall-clock cap |
+| `continueOnFailure` | boolean | No | For parallel groups — keep going on a step failure |
+| `tempFiles` | boolean | No | Set `true` if temp files were uploaded for the run |
+
+**Success Response (`202 Accepted`, `ExecutionHandle`):**
+```json
+{
+  "executionId": "ECA60D63-9038-4222-B080-FEAE4131EA43",
+  "status": "queued"
+}
+```
+
+The `Location` response header points to the status snapshot:
+```
+Location: /api/orchestrations/ECA60D63-9038-4222-B080-FEAE4131EA43/status
+```
+
+**Error Responses:**
+| Status | Reason |
+|-------|--------|
+| 400 | `executionId` malformed, request body invalid, or orchestrator inactive |
+| 404 | Orchestrator not found |
+| 409 | An execution with this `executionId` already exists |
+
+---
+
+### Resume Execution
+
+Submits a user response to a paused execution and resumes it. Like `execute`, this is fire-and-forget and returns `202 Accepted` with an `ExecutionHandle`.
+
+**Endpoint:**
+```
+POST /orchestrations/resume/{interactionId}
+```
+
+**Path Parameters:**
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `interactionId` | string | Yes | The `requestId` returned in the `userInteractionRequired` event |
+
+**Query Parameters:**
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `api-version` | string | Yes | API version |
+
+**Request Body (`ResumeOrchestrationRequest`):**
+```json
+{
+  "orchestrationState": "{\"OrchestratorId\":\"…\",\"CompanyId\":\"…\",\"CurrentStepId\":\"…\",\"ContextData\":{…},\"StepResults\":{…},\"ExecutionId\":\"…\"}",
+  "userResponse": {
+    "requestId": "24e51c05-18ce-461d-9755-9a56c364ed32",
+    "responseValue": "Sì",
+    "wasSkipped": false,
+    "responseTimestamp": "2026-05-06T09:20:30Z",
+    "answerLanguage": "it"
+  }
+}
+```
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `orchestrationState` | string | Yes | Opaque serialized state — copy from the `userInteractionRequired` event payload (or `ExecutionStatus.orchestrationState`) |
+| `userResponse.requestId` | string | Yes | **Must equal `interactionId`** in the URL |
+| `userResponse.responseValue` | string | Yes (unless skipped) | The user's reply |
+| `userResponse.wasSkipped` | boolean | No | `true` if the user skipped a non-required interaction |
+| `userResponse.answerLanguage` | string | No | Language to drive the resumed flow |
+
+**Success Response (`202 Accepted`):**
+```json
+{
+  "executionId": "ECA60D63-9038-4222-B080-FEAE4131EA43",
+  "status": "running"
+}
+```
+
+**Error Responses:**
+| Status | Reason |
+|-------|--------|
+| 400 | Missing/invalid `orchestrationState`, malformed JSON, or `userResponse.requestId` doesn't match the path `interactionId` |
+
+---
+
+### Get Execution Status
+
+Returns a snapshot of an orchestration execution. Use this for polling (alternative to SSE) and to recover terminal results after a disconnect.
+
+**Endpoint:**
+```
+GET /orchestrations/{executionId}/status
+```
+
+**Query Parameters:**
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `companyId` | string | Yes | Company id (used as Cosmos partition key) |
+| `api-version` | string | Yes | API version |
+
+**Example Response (`ExecutionStatus`):**
+```json
+{
+  "executionId": "ECA60D63-9038-4222-B080-FEAE4131EA43",
+  "companyId": "company-123",
+  "orchestratorId": "weekly-cost-report",
+  "status": "paused",
+  "lastSeq": 17,
+  "cancelRequested": false,
+  "orchestrationState": "{\"OrchestratorId\":\"…\",…}",
+  "createdAt": "2026-05-06T09:20:48Z",
+  "updatedAt": "2026-05-06T09:20:57Z"
+}
+```
+
+**`status` values:** `queued`, `running`, `paused`, `completed`, `failed`, `cancelled`.
+
+- `result` is included **only** when `status` is `completed`, `failed`, or `cancelled` (it is the final `OrchestrationResult`).
+- `orchestrationState` is included **only** when `status` is `paused` (pass it back to `POST /orchestrations/resume/{interactionId}`).
+
+**Errors:**
+| Status | Reason |
+|-------|--------|
+| 400 | Missing `companyId` query parameter |
+| 404 | Execution not found |
+
+---
+
+### Stream Execution Events (SSE)
+
+Server-Sent Events stream of every orchestration event. Auto-reconnect with `Last-Event-ID` is supported for transparent resume across network drops.
+
+**Endpoint:**
+```
+GET /orchestrations/{executionId}/stream
+```
+
+**Query Parameters:**
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `companyId` | string | Yes | Company id |
+| `api-version` | string | Yes | API version |
+
+**Headers:**
+| Header | Required | Description |
+|--------|----------|-------------|
+| `Ocp-Apim-Subscription-Key` | Yes | Auth |
+| `Accept: text/event-stream` | Recommended | Standard SSE accept header |
+| `Last-Event-ID: {executionId}::{seq}` | No | Resume after a disconnect; the stream replays starting from the next `seq` |
+
+**Response:** `200 OK`, `Content-Type: text/event-stream; charset=utf-8`. Each frame follows the standard SSE format:
+
+```
+id: ECA60D63-9038-4222-B080-FEAE4131EA43::5
+event: stepCompleted
+data: {"seq":5,"timestamp":"2026-05-06T09:20:50.123Z","stepId":"step-1","payload":{…}}
+
+```
+
+**Wire-format reference** for the `data:` JSON object:
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `seq` | integer | Monotonic sequence number within the execution. Echoed in the `id:` line as `{executionId}::{seq}` — clients use this to drive `Last-Event-ID` resume. |
+| `timestamp` | string (ISO-8601 UTC) | Server-side time the event was published. |
+| `stepId` | string | Present only for step-scoped events (`stepStarted`, `stepCompleted`, and the user-interaction events emitted from inside a step). |
+| `agentId` | string | Present only for agent-scoped events (`agentUpdate`, agent-step `userInteractionRequired`). |
+| `payload` | object | Event-specific body. Shape depends on the event type — see below. |
+
+The full `executionId` and `eventType` are NOT inside `data`; they come from the SSE `id:` line (`{executionId}::{seq}`) and the `event:` line respectively, per the SSE spec.
+
+**Event types** (the `event:` line is the canonical source of the event type):
+
+| Event type | Meaning | Notes |
+|------------|---------|-------|
+| `started` | Execution accepted by the worker | First event |
+| `stepStarted` / `stepCompleted` | Step lifecycle | `stepId` populated |
+| `agentUpdate` | Per-agent progress within a step | `agentId` (and `stepId`) populated |
+| `progress` | Free-form progress markers | `payload.output` is populated when an agent step completes (`payload.agentId`, `payload.agentName`, `payload.output`, `payload.displayInChat`) |
+| `userInteractionRequired` | Execution paused waiting for a user response — see field table below | `stepId` populated, `agentId` populated only for agent-step pauses |
+| `paused` / `resumed` | Pause / resume lifecycle | |
+| `completed` / `failed` / `cancelled` | Terminal — the SSE stream closes after these | `payload` is the full `OrchestrationResult` |
+| `heartbeat` | Keep-alive | Ignore in business logic |
+
+**`userInteractionRequired` `payload` fields** — use these to drive a UI prompt and to call `POST /orchestrations/resume/{interactionId}`:
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `interactionId` | string | The `requestId` you must pass as the path parameter when resuming. |
+| `message` | string | The question to render to the user. |
+| `interactionType` | string | `TextInput` or `Choice`. |
+| `options` | array of string | Predefined replies for `Choice` interactions; `null` / absent for `TextInput`. |
+| `isRequired` | boolean | If `false`, the user may skip via `userResponse.wasSkipped=true` on resume. |
+| `timeoutSeconds` | integer | `0` or `null` means no timeout. |
+| `orchestrationState` | string (JSON) | Opaque resume token — pass back unchanged in `resumeRequest.orchestrationState`. |
+| `agentId` | string | Populated only when the pause originates from an Agent step. |
+| `agentName` | string | Populated only when the pause originates from an Agent step. |
+| `stepId` | string | Workflow step that issued the pause (always populated). |
+| `stepName` | string | Human-readable step name (always populated). |
+
+After a terminal event the server closes the connection. After a soft close (no terminal event), reconnect with the last seen `Last-Event-ID` to resume seamlessly.
+
+---
+
+### Cancel Execution
+
+Requests cancellation of a running execution. Idempotent — calling it on a terminal or already-cancelling execution returns success.
+
+**Endpoint:**
+```
+POST /orchestrators/{companyId}/{orchestratorId}/executions/{executionId}/cancel
+```
+
+**Query Parameters:**
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `api-version` | string | Yes | API version |
+
+**Response:**
+```json
+{ "success": true, "message": "Cancellation requested" }
+```
+
+The orchestrator polls `cancelRequested` between steps and emits a terminal `cancelled` event on the next safe boundary.
+
+---
+
+### Upload Orchestrator File
+
+Uploads a file scoped to an orchestrator. Max 100 MB.
+
+**Endpoint:**
+```
+POST /orchestrators/files/{companyId}/{orchestratorId}/{fileName}/{scope}
+```
+
+| Path parameter | Description |
+|----------------|-------------|
+| `fileName` | URL-encoded file name |
+| `scope` | `0` = Profile scope, `1` = Agent scope |
+
+**Request Body:** raw bytes of the file (any content type).
+
+**Response:** `200 OK` on success.
+
+---
+
+### Get Orchestrator File URL
+
+Returns a read-only SAS URL for a file in orchestrator storage.
+
+**Endpoint:**
+```
+GET /orchestrators/files/{companyId}/{orchestratorId}/url
+```
+
+**Query Parameters:**
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `fileName` | string | Yes | URL-encoded file name |
+| `api-version` | string | Yes | API version |
+
+**Response:** the SAS URL as a plain JSON string.
+
+---
+
+### Delete Orchestrator File
+
+**Endpoint:**
+```
+DELETE /orchestrators/files/{companyId}/{orchestratorId}/{fileName}
+```
+
+**Response:** `200 OK` on success.
+
+---
+
 ## Common API
 
 Common utilities for voices and text-to-speech.
@@ -1428,6 +1876,178 @@ The `voiceData` field contains base64-encoded audio data (WAV format).
 }
 ```
 
+### Orchestrator
+
+```json
+{
+  "companyId": "string (required)",
+  "orchestratorId": "string (required)",
+  "name": "string (required)",
+  "description": "string",
+  "isActive": "boolean",
+  "createdAt": "datetime",
+  "updatedAt": "datetime",
+  "createdBy": "string",
+  "updatedBy": "string",
+  "steps": "array<OrchestratorStep>",
+  "connections": "array<OrchestratorConnection>",
+  "orchestratorEndpoints": "array<OrchestratorEndpoint>",
+  "stepCount": "integer (read-only)",
+  "agentStepCount": "integer (read-only)",
+  "hasConditionalSteps": "boolean (read-only)"
+}
+```
+
+`OrchestratorStep.stepType` is one of: `Agent`, `Condition`, `Switch`, `ParallelGroup`, `HandoffGroup`, `UserQuestion`, `Terminate`.
+
+### OrchestrationRequest
+
+```json
+{
+  "message": "string (required)",
+  "executionId": "string (optional, 1-128 chars: A-Z, a-z, 0-9, '-', '_')",
+  "conversationId": "string (optional)",
+  "initiatedBy": "string (optional)",
+  "initialContext": "object<string, any> (optional)",
+  "answerLanguage": "string (optional, e.g. 'en' / 'it' / 'xx')",
+  "enableLogs": "boolean (optional)",
+  "timeoutSeconds": "integer (optional)",
+  "continueOnFailure": "boolean (optional)",
+  "tempFiles": "boolean (optional)"
+}
+```
+
+### ResumeOrchestrationRequest
+
+```json
+{
+  "orchestrationState": "string (required, opaque serialized state)",
+  "userResponse": "UserInteractionResponse (required)"
+}
+```
+
+### ExecutionHandle
+
+Returned by `POST /execute` and `POST /resume` (HTTP `202 Accepted`).
+
+```json
+{
+  "executionId": "string",
+  "status": "string ('queued' | 'running')"
+}
+```
+
+### ExecutionStatus
+
+```json
+{
+  "executionId": "string",
+  "companyId": "string",
+  "orchestratorId": "string",
+  "status": "string ('queued' | 'running' | 'paused' | 'completed' | 'failed' | 'cancelled')",
+  "lastSeq": "integer",
+  "cancelRequested": "boolean",
+  "result": "OrchestrationResult (only when terminal)",
+  "orchestrationState": "string (only when paused)",
+  "createdAt": "datetime",
+  "updatedAt": "datetime"
+}
+```
+
+### OrchestrationEvent (assembled by an SSE consumer)
+
+This is the logical shape an SDK reconstructs from each SSE frame — `id` and `eventType` come from the `id:` / `event:` SSE control lines, the rest is parsed from the `data:` JSON. (See *Stream Execution Events (SSE)* above for the on-wire format.)
+
+```json
+{
+  "id": "string ('{executionId}::{seq}')",
+  "executionId": "string",
+  "seq": "integer (monotonic per execution)",
+  "eventType": "string (see Event Types below)",
+  "timestamp": "datetime",
+  "stepId": "string (step-scoped events)",
+  "agentId": "string (agent-scoped events)",
+  "data": "object (event-type-specific payload — see Stream Execution Events for the field tables)"
+}
+```
+
+**Event Types:**
+| Value | Terminal? |
+|-------|:---------:|
+| `started` | no |
+| `stepStarted`, `stepCompleted` | no |
+| `agentUpdate`, `progress` | no |
+| `userInteractionRequired`, `paused`, `resumed` | no |
+| `completed`, `failed`, `cancelled` | **yes** |
+| `heartbeat` | no (keep-alive only) |
+
+### UserInteractionRequest
+
+```json
+{
+  "requestId": "string",
+  "agentId": "string",
+  "agentName": "string",
+  "interactionType": "string ('TextInput' | 'Choice')",
+  "message": "string",
+  "promptHint": "string",
+  "options": ["string"],
+  "isRequired": "boolean",
+  "defaultValue": "string",
+  "timeoutSeconds": "integer (0 = no timeout)"
+}
+```
+
+### UserInteractionResponse
+
+```json
+{
+  "requestId": "string (required, must match the request)",
+  "responseValue": "string",
+  "wasSkipped": "boolean",
+  "responseTimestamp": "datetime",
+  "answerLanguage": "string",
+  "metadata": "object<string, any>"
+}
+```
+
+### OrchestrationResult
+
+```json
+{
+  "executionId": "string",
+  "conversationId": "string",
+  "success": "boolean",
+  "status": "integer (OrchestrationStatus enum)",
+  "finalOutput": "string",
+  "error": "string",
+  "duration": "duration",
+  "startedAt": "datetime",
+  "completedAt": "datetime",
+  "stepResults": "array<StepResult>",
+  "finalContext": "object<string, any>",
+  "metrics": "OrchestrationMetrics",
+  "documents": "array",
+  "documentImages": "array",
+  "files": "array",
+  "isPausedForUserInteraction": "boolean",
+  "pendingUserInteraction": "UserInteractionRequest",
+  "orchestrationState": "string"
+}
+```
+
+**`OrchestrationStatus` enum (numeric values used inside `OrchestrationResult.status`):**
+| Value | Name | Notes |
+|------:|------|-------|
+| 0 | Running | In progress |
+| 1 | Completed | Terminal |
+| 2 | Failed | Terminal |
+| 3 | Cancelled | Terminal |
+| 4 | Skipped | Step-only — not used at execution level |
+| 5 | PausedForUserInteraction | Pass `orchestrationState` to `POST /orchestrations/resume/{interactionId}` |
+
+> **Note.** The string statuses returned by `GET /orchestrations/{executionId}/status` (`queued`, `running`, `paused`, `completed`, `failed`, `cancelled`) and the numeric `OrchestrationStatus` enum inside `OrchestrationResult.status` describe the same lifecycle — strings on the wire for the lightweight snapshot, numeric values inside the final result payload for SDK consumers.
+
 ---
 
 ## Error Handling
@@ -1438,10 +2058,11 @@ The `voiceData` field contains base64-encoded audio data (WAV format).
 |------|-------------|
 | 200 | Success |
 | 201 | Created |
+| 202 | Accepted — fire-and-forget dispatch (orchestrator `execute` / `resume`); the body carries an `ExecutionHandle` |
 | 400 | Bad Request - Invalid parameters or request body |
 | 403 | Forbidden - License limit reached or unauthorized |
 | 404 | Not Found - Resource doesn't exist |
-| 409 | Conflict - Resource already exists |
+| 409 | Conflict - Resource already exists (e.g. duplicate `executionId`) |
 | 500 | Internal Server Error |
 
 ### Error Response Format
