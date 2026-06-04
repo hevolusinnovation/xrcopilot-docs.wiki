@@ -1,0 +1,376 @@
+# Administrator Guide
+
+A single reference for tenant administrators to configure all integration features of XRCopilot: **Agent Tasks**, **Connections**, **Action steps** in orchestrators, and **MCP servers**.
+
+This guide focuses on **what** each feature does, **what to put in each field**, and **how to make sensible choices** during setup. For deeper, example-driven references see the [[Webhooks-Agent-Tasks]], [[Webhooks-Connections-Action-Steps]], and [[Integration-Templates]] pages.
+
+---
+
+## Table of Contents
+
+1. [How XRCopilot Is Organized](#how-xrcopilot-is-organized)
+2. [Agent Tasks](#agent-tasks)
+3. [Connections](#connections)
+4. [Orchestrator Action Steps](#orchestrator-action-steps)
+5. [MCP Servers](#mcp-servers)
+6. [Common Choices & Recommendations](#common-choices--recommendations)
+7. [Troubleshooting](#troubleshooting)
+8. [Related Documents](#related-documents)
+
+---
+
+## How XRCopilot Is Organized
+
+XRCopilot gives a tenant administrator four building blocks to integrate with external systems:
+
+| Building block | What it's for | Where it lives in the UI |
+|----------------|---------------|--------------------------|
+| **Agent Task** | A reusable AI agent invocation triggered by webhook / schedule / manually. Produces a result and delivers it via output actions. | Agents → *Agent Tasks* tab |
+| **Connection** | A reusable configuration holder for an external HTTP endpoint (base URL + authentication + secret). Used by orchestrator Action steps. | Admin menu → **Connections** (`/connections`) |
+| **Action step** | An orchestrator step that invokes a Connection (or a one-off URL) as part of a workflow. | Orchestrator editor → add an **Action** step |
+| **MCP server** | A "tool provider" that exposes external functions an AI agent can call during a conversation. | Admin menu → **MCP Servers** (`/mcp-server`) |
+
+All four are **per-tenant** — what you configure in your tenant is isolated from other tenants. (Some MCP servers may be pre-configured platform-wide and available to every tenant by default; you can override them per-tenant when needed.)
+
+---
+
+## Agent Tasks
+
+### What is an Agent Task
+
+An Agent Task is a saved configuration that runs an AI agent on demand. Each task has:
+- An **agent** that does the work (its system prompt, tools, knowledge base, etc. are configured separately on the agent)
+- A **trigger** (how the task starts)
+- One or more **output actions** (how the result is delivered)
+- An optional **input template** with `{{variables}}` filled in at runtime from trigger data
+
+Use Agent Tasks when you want an external system (a Power Automate flow, a SharePoint event, a scheduled job, a button in another product) to ask your agent something and receive an answer asynchronously.
+
+### Triggers — how the task starts
+
+| Trigger | When to use it | Notes |
+|---------|---------------|-------|
+| **Webhook** | An external system sends an HTTPS POST to start the task | The system shows a `hookId` and a one-time `X-Api-Key`. Save the key — it won't be shown again. Optional IP whitelist. |
+| **Schedule** | The task runs on a fixed schedule | Cron-style configuration. Times are in UTC. |
+| **Manual** | A user clicks **Run now** in the agent task detail page | No external surface |
+
+When the trigger fires, the platform resolves `{{variables}}` in the agent's input template from (in priority order): webhook payload → static variables → built-in variables (`{{date}}`, `{{time}}`, `{{taskName}}`).
+
+For the full Webhook trigger reference (HTTP details, authentication headers, payload format) see [[Webhooks-Agent-Tasks]].
+
+### Output Actions — where the result goes
+
+After the agent finishes, the platform dispatches one or more output actions:
+
+| Output type | What it does |
+|-------------|--------------|
+| **Email** | Sends an email to one or more recipients with the agent's response (and any generated files) |
+| **Webhook** | Sends an HTTP request to your endpoint, with the result in the body |
+| **Inbox** | Drops the result into the user's in-app inbox (no external delivery) |
+
+You can configure multiple output actions on the same task (e.g., email *and* webhook).
+
+### Webhook output configuration
+
+Configure how the platform calls your endpoint when the task completes.
+
+| Field | What to put | Default |
+|-------|-------------|---------|
+| **URL** | Destination URL (HTTPS recommended) | — |
+| **HTTP method** | `GET`, `POST`, `PUT`, `PATCH`, or `DELETE` | `POST` |
+| **Headers** | Optional custom headers. Header values are stored encrypted at rest. | none |
+| **Body template** | Optional JSON body template using `{{var}}` placeholders. Leave blank to use the default body shape (see below). | (default body) |
+| **Query parameters** | Optional URL query string pairs (each value supports `{{var}}` interpolation) | none |
+| **Authentication** | Structured auth: none / bearer / basic / custom header. The secret value is stored encrypted at rest. | none |
+| **Expected status range** | Allowed HTTP response status codes (e.g. `200-299`, or `200,201,204`). Out-of-range responses trigger retry/failure handling. | `200-299` |
+| **Max retries** | How many times to retry on transient errors | `3` |
+| **Include full response** | When the default body template is used, controls whether the agent's text response is included | `true` |
+
+If you leave **Body template** empty, the platform sends a default JSON body with `executionId`, `taskId`, `taskName`, `companyId`, `status`, `durationMs`, `timestamp`, `agentResponse?`, `files?`. This is what most integrations expect — leave it as-is unless your receiver expects a different shape.
+
+Every outbound delivery automatically carries these correlation headers (you don't need to configure them):
+- `X-XRCopilot-ExecutionId`
+- `X-XRCopilot-TaskId`
+- `X-XRCopilot-Attempt`
+- `X-Idempotency-Key` (deterministic — safe for retry deduplication on the receiver side)
+
+For the complete payload reference and integration examples (Power Automate, Logic Apps, SharePoint flows, code samples) see [[Webhooks-Agent-Tasks]] and [[Integration-Templates]].
+
+### Email output configuration
+
+| Field | What to put | Default |
+|-------|-------------|---------|
+| **Recipients** | One or more email addresses | — |
+| **Subject** | Subject line. Supports `{{taskName}}`, `{{status}}`, `{{date}}`, `{{executionId}}` placeholders. | auto-generated |
+| **Include files** | Whether to add download links for files generated by the agent | `true` |
+| **Body format** | `html` or `text` | `html` |
+
+The sender address is the platform default configured by Hevolus. Per-tenant senders are on the roadmap.
+
+### Quotas, retries, timeouts
+
+In the agent task's **Execution Policy** tab:
+
+| Field | What it controls | Default |
+|-------|------------------|---------|
+| **Execution timeout** | Max time the agent has to produce a response before the task is killed | 300s |
+| **Max daily executions** | How many times the task can run per UTC calendar day; further requests are rejected | 100 |
+| **Max retries (execution)** | How many times the agent itself is retried on internal failures | 0 |
+| **Webhook max retries** | How many times the outbound webhook is retried (separately) | 3 |
+
+Webhook retries use backoff between attempts (configurable retry delay, default 30s).
+
+---
+
+## Connections
+
+### What is a Connection
+
+A **Connection** is a saved configuration for an external HTTP endpoint, used by orchestrator Action steps so you don't have to re-enter base URLs and authentication for every workflow.
+
+Think of it as a "named API endpoint" you create once and reference from many places.
+
+Create and manage Connections under the **Connections** entry of the admin menu (`/connections`).
+
+### Webhook connection fields
+
+When you create a new Connection of type **HTTP Webhook**:
+
+| Field | What to put |
+|-------|-------------|
+| **Connection ID** | Lowercase slug (letters, digits, hyphens). Auto-suggested from the display name. Cannot be changed after creation. |
+| **Display name** | Friendly name shown in pickers (e.g. *"Acme CRM (Production)"*) |
+| **baseUrl** | The base URL of the endpoint, **including** any common path prefix. E.g. `https://api.acme.com/v1`. Action steps will append their `path` to this. |
+| **defaultHeaders** | Optional headers added to every call through this Connection (key-value grid). Use for things like `Accept: application/json` or `X-Tenant: acme`. **Don't put secrets here** — use the dedicated *Secret* field below. |
+| **auth** | Structured authentication — see [Authentication modes](#authentication-modes) below |
+| **ignoreSslErrors** | Skip TLS certificate validation. **Only enable** for trusted internal endpoints with self-signed or expired certificates. Off by default. |
+| **Secret** | The actual credential value (bearer token, basic password, header value). Stored encrypted at rest. Click *Set / update secret* on Edit to replace; leaving it empty preserves the existing secret. |
+
+### Authentication modes
+
+| `auth.type` | Required fields | What it does |
+|-------------|-----------------|--------------|
+| **none** | — | No authentication header is sent |
+| **bearer** | (Secret holds the token) | Sends `Authorization: Bearer <secret>` |
+| **basic** | `username` (Secret holds the password) | Sends `Authorization: Basic <base64(username:secret)>` |
+| **header** | `headerName` (e.g. `x-functions-key`, `X-Api-Key`) — Secret holds the value | Sends `<headerName>: <secret>` as a custom header |
+
+Pick the mode that matches what the target system expects. The most common combinations:
+
+- Azure Functions with function-key authorization → `header` mode, `headerName = x-functions-key`
+- Most modern SaaS APIs (Stripe, Slack inbound, Notion, ...) → `bearer` mode
+- Legacy on-prem services → `basic` mode
+- Internal systems with no auth → `none`
+
+### Test connection
+
+After saving, click **Test connection** to verify the Connection loads and the secret can be decrypted. A deeper round-trip test (an actual probe against `baseUrl`) is on the roadmap.
+
+### Deleting a Connection
+
+If you try to delete a Connection that is referenced by one or more Action steps, the system shows a confirmation prompt with the reference count. You can either:
+- **Cancel** — keep the Connection
+- **Force delete** — proceed; the affected steps will fail at runtime (the orchestrator returns a clear error and downstream `Condition` steps can branch on `lastActionError`)
+
+Deletes are soft — the record is kept for audit purposes but the Connection no longer appears in pickers.
+
+For a complete walkthrough including worked examples, see [[Webhooks-Connections-Action-Steps]].
+
+---
+
+## Orchestrator Action Steps
+
+### What is an Action step
+
+In an orchestrator workflow, an **Action step** invokes an external system (e.g. sends an email, calls a webhook). The step pauses execution while the call runs in the background, then resumes when the result arrives and propagates outputs to downstream steps.
+
+Add an Action step from the step picker in the orchestrator editor.
+
+### Built-in providers
+
+| Provider | Action | Connection required? |
+|----------|--------|---------------------|
+| **Email** | Send Email | No — uses the platform sender |
+| **HTTP Webhook** | HTTP Request | Optional — use a Connection for reusable endpoints, or an inline URL for one-off calls |
+
+Future providers will appear in the same picker once added; the configuration UI adapts automatically to each provider's input fields.
+
+### Configuring an Email action
+
+| Field | What to put |
+|-------|-------------|
+| **to** | One or more recipient emails (templated — values may contain `{{var}}` placeholders that resolve to context values from earlier steps) |
+| **cc** / **bcc** | Optional |
+| **subject** | Email subject (templated) |
+| **html** | HTML body (templated) — rich editor with bold/italic/lists/font-size/links |
+| **plainText** | Plain-text alternative (templated). At least one of `html` / `plainText` is required. |
+| **replyTo** | Optional reply-to address |
+| **attachments** | Optional. Each entry has `filename`, `source` (URL or context variable), `contentType` |
+
+### Configuring a Webhook action
+
+When a Connection is selected, the call is sent to `Connection.baseUrl + path`. When no Connection is selected (the field can be cleared with the **x** button on the dropdown), the call is sent to the absolute `url` you provide.
+
+| Field | What to put |
+|-------|-------------|
+| **method** | `GET`, `POST`, `PUT`, `PATCH`, `DELETE` |
+| **path** | Relative path appended to the Connection's `baseUrl` (e.g. `/customers/{{customerId}}`) |
+| **url** | Absolute URL — only when no Connection is selected |
+| **queryParams** | Optional key-value pairs (templated) |
+| **headers** | Optional custom headers for this call only (templated) |
+| **body** | Request body. JSON object, array, or scalar — templated. |
+| **contentType** | `application/json` (default), `application/x-www-form-urlencoded`, or `text/plain` |
+| **auth** | Inline auth for one-off calls — overrides the Connection's auth |
+| **expectedStatusRange** | Allowed HTTP statuses (e.g. `200-299`, `200,201,204`) |
+| **timeoutSeconds** | Per-call timeout (1–60 seconds) |
+| **ignoreSslErrors** | Per-call override of the Connection-level TLS-bypass flag |
+
+Every outbound webhook automatically carries the same correlation headers used by Agent Task webhooks (`X-XRCopilot-ExecutionId`, `X-XRCopilot-TaskId`, `X-XRCopilot-Attempt`, `X-Idempotency-Key`).
+
+### Sending data to the next step (Output mapping)
+
+The **Output mapping** section of the Action step lets you pick fields out of the action's response and expose them as named variables to downstream steps.
+
+Each row has two columns:
+
+| **Output path** (from the response) | **Context variable** (used as `{{name}}` later) |
+|--------------------------------------|--------------------------------------------------|
+| `body` | the entire body |
+| `body.0.name` | the `name` of the first element if body is an array |
+| `body.voices[0].id` | same with bracket notation |
+| `headers.Content-Type` | a specific response header |
+| `statusCode` | the HTTP status code |
+| `*` | the whole response wrapper `{statusCode, headers, body, elapsedMs}` |
+
+Once mapped, you can reference the variable in any downstream step: `{{firstVoiceName}}`, `{{customerId}}`, etc. A SendMessage step shows clickable chips for the available upstream variables — click to insert.
+
+### Reacting to failures
+
+When an Action step fails (HTTP error, timeout, body too large, SSRF block, ...) the platform populates a special context variable `lastActionError` with the failure details:
+
+```
+lastActionError.code         e.g. "StatusOutOfRange", "Timeout", "HttpError", "WebhookBlocked", "ResponseTooLarge"
+lastActionError.message      human-readable reason
+lastActionError.providerId   "webhook" or "email"
+lastActionError.actionId     "request" or "send"
+lastActionError.attemptCount how many attempts were made
+lastActionError.timestamp
+```
+
+You can add a **Condition** step right after the Action and branch on `{{lastActionError.code}}` — for example, sending an alert via email when the ticketing webhook fails, then terminating; or retrying via a different provider.
+
+---
+
+## MCP Servers
+
+### What is an MCP server
+
+An **MCP server** (Model Context Protocol) exposes tools an AI agent can call during a chat — e.g. *"create a Jira ticket"*, *"look up a customer in HubSpot"*, *"search the internal wiki"*.
+
+Each MCP server is registered once in your tenant, then assigned to one or more agents that should have access to its tools.
+
+Manage MCPs under the **MCP Servers** entry of the admin menu (`/mcp-server`). Requires admin privileges.
+
+### MCP configuration fields
+
+| Field | What to put |
+|-------|-------------|
+| **Name** | Display name for the server |
+| **Description** | Free-text description of what tools the server provides |
+| **Command** | The endpoint or executable that implements the MCP protocol |
+| **Environment variables** | Optional key-value pairs the MCP server expects (e.g. `BASE_URL`, `WORKSPACE_ID`). Sent as `X-Env-<key>` headers to the MCP runtime. |
+| **Timeout** | How long the agent waits for a tool response, in seconds. Default 180. |
+
+### MCP authentication modes
+
+The MCP server's authentication is configured separately from the basic fields above.
+
+| Mode | What to put | Notes |
+|------|-------------|-------|
+| **OAuth 2.0** | `Client ID`, `Client Secret`, optionally pre-filled `Refresh Token` | The platform manages access-token refresh automatically. The "Auth status" indicator reflects the current state (Not authenticated / Pending / Authenticated / Failed). |
+| **API Key** | A single API key string | The platform passes it as an argument in the tool call. |
+| **Custom Headers** | A set of header name/value pairs (JSON-formatted in the field) | Headers are added to every outbound MCP request. Useful for proxied MCPs, signed-header schemes, multi-header credentials. |
+
+> **Note on secret storage**: at present MCP credentials are stored in their original form (no encryption layer). Aligning them with the encrypted-secret pattern used by Connections is on the roadmap. In the meantime keep MCP secrets to scopes/keys that can be rotated independently if access to the database is ever compromised.
+
+### Assigning MCPs to agents
+
+In the agent detail page, the **MCP servers** widget shows a multi-select picker. Choose one or more MCP servers — the agent will see their tools at runtime and can decide whether to call them.
+
+An agent can be configured to *require* a tool call (forced tool use) or to use tools opportunistically — those are agent-level settings in the agent editor.
+
+### MCP health check
+
+The MCP list page shows a health-check button next to each server. Click it to send a diagnostic request through the configured tool surface. If your MCP requires OAuth and the access token has expired, the health check triggers the refresh flow automatically.
+
+---
+
+## Common Choices & Recommendations
+
+### Per-tenant vs platform-shared
+
+Most resources you configure (agents, agent tasks, connections, orchestrators) are **per-tenant**. They are visible only inside your tenant and isolated from other customers.
+
+A few MCP servers may be **platform-shared** — pre-configured by Hevolus and available to every tenant by default. You can override them per-tenant by creating a same-named MCP in your tenant; the per-tenant version then takes precedence for your tenant's agents.
+
+### When to use Inline URL vs Connection
+
+For an orchestrator Action step targeting an HTTP endpoint, prefer a **Connection** when:
+- You're calling the same endpoint family from multiple steps or orchestrators
+- The endpoint has authentication (centralized, rotatable secret)
+- The endpoint requires standard headers (set once in `defaultHeaders`)
+
+Use **inline URL** (no Connection) only for:
+- One-off webhooks (e.g. a one-shot Slack incoming-webhook with the auth token baked into the URL)
+- Quick prototyping before deciding whether to formalize a Connection
+- Public endpoints with no authentication that won't be reused
+
+### Handling secrets
+
+- Secret values in Connections (bearer tokens, function keys, basic auth passwords, custom header values) are **encrypted at rest** and never returned by any UI or API call after save.
+- The dialog only allows replacing the secret via the explicit **Set / update secret** button — there is no "show current value" option.
+- If a secret is leaked, regenerate it on the source system and update the Connection through the *Set / update secret* flow. Don't try to read the existing value.
+- For Agent Task webhook output configurations, individual header *values* and the structured `auth` secret are encrypted the same way. The header *names* are visible (they're not secret).
+- For MCP servers — secrets are not encrypted yet (planned). Use scoped credentials and rotation where possible.
+
+### Production rollout — feature flags
+
+Some features may be progressively rolled out behind feature flags. Currently:
+
+| Flag | Default | When to ask Hevolus to enable it |
+|------|---------|----------------------------------|
+| **OrchestratorActionStep** | Off | Once you want to use the orchestrator **Action** step type and the **Connections** admin page. Hevolus can enable it for your tenant. |
+
+If you don't see Connections in the admin menu or the **Action** option in the orchestrator step picker, the flag is off for your tenant.
+
+---
+
+## Troubleshooting
+
+| Symptom | Likely cause | What to try |
+|---------|--------------|-------------|
+| **Action step**: webhook returns 403 | Wrong secret in the Connection, or auth mode mismatch with the endpoint | Verify the credential outside XRCopilot (e.g. with `curl`), then update via *Set / update secret* |
+| **Action step**: webhook returns 404 | Wrong method (GET vs POST), wrong path, or `baseUrl` doesn't include `/api`/`/v1` prefix | Open the Connection and confirm `baseUrl`. Open the step and confirm `method` and `path` |
+| **Action step**: returns `WebhookBlocked` error | The target URL is a private/internal IP (loopback, 10.x, 192.168.x, cloud metadata) | Use a publicly reachable endpoint, or a tunnel |
+| **Action step**: returns `Timeout` error | The endpoint is slow or unreachable | Increase `timeoutSeconds` (max 60), or check network reachability |
+| **Action step**: `OutputMapping path '<x>' did not match` warning | Typo in path, or the response shape is different than expected | Temporarily map `body` to a variable, run once to inspect the raw response, then correct the path |
+| **Output mapping**: `lastActionError.code = ResponseTooLarge` | The endpoint returned a body bigger than the allowed cap | Use server-side pagination or filtering on the endpoint |
+| **Connection edit**: secret seems lost after edit | Leaving the secret field empty on Edit **preserves** the existing secret — that's by design | If you need to replace, click *Set / update secret* and enter the new value |
+| **Connection delete**: 409 Conflict with reference count | The Connection is used by N orchestrator Action steps | Either remove/update the affected steps first, or proceed with force-delete (the steps will fail at runtime with a clear error) |
+| **Agent Task webhook**: receiver gets duplicate deliveries | Receiver doesn't honor `X-Idempotency-Key` and the network/retries caused a duplicate | Use the `X-XRCopilot-ExecutionId` header for deduplication on the receiver side |
+| **Agent Task webhook**: receives JSON in unexpected shape | The body template was changed away from the default | Open the agent task's webhook output config; clear the body template to restore the default shape |
+| **Agent Task**: status is `QuotaExceeded` | Reached `maxDailyExecutions` for the UTC day | Increase the quota in the task's Execution Policy, or wait for the UTC date to roll over |
+| **MCP**: Auth status stays `Failed` | Wrong client credentials, or the OAuth provider doesn't allow the configured grant type | Verify the credentials with the upstream provider. For OAuth, check that the refresh-token grant is enabled. |
+| **MCP**: agent doesn't seem to use the configured tools | The MCP server isn't assigned to the agent, or the agent's system prompt actively discourages tool use | Open the agent detail page, confirm the MCP server is selected in the MCP picker |
+
+---
+
+## Related Documents
+
+| Document | When to read it |
+|----------|-----------------|
+| [[Webhooks-Connections-Action-Steps]] | Setting up orchestrator workflows that call external HTTP endpoints — worked examples, full field reference |
+| [[Webhooks-Agent-Tasks]] | Integrating an external system that triggers Agent Tasks or receives their results — HTTP details, authentication, payload shape, code samples |
+| [[Integration-Templates]] | Step-by-step Power Automate, SharePoint, and Logic Apps recipes for Agent Tasks |
+| [[REST-API-Reference]] | Detailed API endpoint reference |
+| [[Getting-Started]] | First-time setup and orientation |
