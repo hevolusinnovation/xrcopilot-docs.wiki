@@ -49,21 +49,23 @@ Every request must also include the API version as a query parameter:
 
 ## 4. Your first chat — REST
 
-Chat is **fire-and-forget on the platform**: the HTTP call accepts your message and the assistant's reply is produced asynchronously. Depending on the surface you use, the result is delivered over SignalR, via history polling, or (for orchestrators) over Server-Sent Events — not necessarily inside the body of the initial call. The SDKs offer both a convenience method that waits for the reply (`ChatAsync`) and a fire-and-forget dispatch (`StartChatAsync`); see section 5.
+The basic chat call is **synchronous**: `POST /agents/{companyId}/{topicId}/{agentId}/{endpointId}/chat` runs the agent and returns the assistant's reply directly in the HTTP response body. Because the agent may invoke skills, search, or deep reasoning, a single call can take many seconds to complete.
+
+> **Long-running conversations.** If you would rather not hold the connection open, use the asynchronous variant (`StartChatAsync` / `start_chat` / `startChatAsync`, which posts to `.../chat-async`). It returns immediately with a `202 Accepted` and a `conversationId` you poll for the result; see [[SDK-Overview]].
 
 Send a message to an agent with `POST /agents/{companyId}/{topicId}/{agentId}/{endpointId}/chat`:
 
 ```bash
-curl -X POST "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/agents/company-123/sales-kb/sales-assistant/default/chat?api-version=2025-05-01" \
+curl -X POST "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/agents/company-id/topic-id/agent-id/endpoint-id/chat?api-version=2025-05-01" \
   -H "Ocp-Apim-Subscription-Key: <YOUR_API_KEY>" \
   -H "Content-Type: application/json" \
   -d '{
-    "companyId": "company-123",
-    "topicId": "sales-kb",
-    "agentId": "sales-assistant",
-    "endpointId": "default",
+    "companyId": "company-id",
+    "topicId": "topic-id",
+    "agentId": "agent-id",
+    "endpointId": "endpoint-id",
     "message": "What products do you offer for enterprise customers?",
-    "conversationId": "550e8400-e29b-41d4-a716-446655440000",
+    "conversationId": "<YOUR_CONVERSATION_ID>",
     "answerLanguage": "en"
   }'
 ```
@@ -74,7 +76,7 @@ Reuse the same `conversationId` on subsequent requests to continue the conversat
 
 ## 5. Your first chat — SDK
 
-Install the SDK for your platform (see [[SDK-Overview]] for full installation details), then run the minimal snippet below. As noted in section 4, chat is fire-and-forget under the hood: `ChatAsync` / `chat` is a convenience method that waits for the assistant reply, while `StartChatAsync` / `start_chat` dispatches the message and lets you poll the conversation history for the result.
+Install the SDK for your platform (see [[SDK-Overview]] for full installation details), then run the minimal snippet below. As noted in section 4, `ChatAsync` / `chat` / `chatAsync` is synchronous — it sends the message and returns the assistant's reply in the response (which can take many seconds). For long-running conversations you can use the asynchronous variant (`StartChatAsync` / `start_chat` / `startChatAsync`), which returns immediately and lets you poll the conversation history for the result; see [[SDK-Overview]].
 
 ### .NET
 

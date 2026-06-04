@@ -34,13 +34,13 @@ All API requests require authentication using a subscription key passed in the h
 
 **Header:**
 ```text
-Ocp-Apim-Subscription-Key: your-subscription-key
+Ocp-Apim-Subscription-Key: <YOUR_API_KEY>
 ```
 
 **Example:**
 ```bash
 curl -X GET "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/topics/company-123?api-version=2025-05-01" \
-  -H "Ocp-Apim-Subscription-Key: your-subscription-key"
+  -H "Ocp-Apim-Subscription-Key: <YOUR_API_KEY>"
 ```
 
 ---
@@ -86,7 +86,7 @@ GET /topics/{companyId}
 **Example Request:**
 ```bash
 curl -X GET "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/topics/company-123?api-version=2025-05-01" \
-  -H "Ocp-Apim-Subscription-Key: your-subscription-key"
+  -H "Ocp-Apim-Subscription-Key: <YOUR_API_KEY>"
 ```
 
 **Example Response:**
@@ -126,7 +126,7 @@ GET /topics/{companyId}/{topicId}/pub
 **Example Request:**
 ```bash
 curl -X GET "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/topics/company-123/sales-kb/pub?api-version=2025-05-01" \
-  -H "Ocp-Apim-Subscription-Key: your-subscription-key"
+  -H "Ocp-Apim-Subscription-Key: <YOUR_API_KEY>"
 ```
 
 **Example Response:**
@@ -175,7 +175,7 @@ POST /topics
 **Example Request:**
 ```bash
 curl -X POST "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/topics?api-version=2025-05-01" \
-  -H "Ocp-Apim-Subscription-Key: your-subscription-key" \
+  -H "Ocp-Apim-Subscription-Key: <YOUR_API_KEY>" \
   -H "Content-Type: application/json" \
   -d '{
     "companyId": "company-123",
@@ -222,7 +222,7 @@ DELETE /topics/{companyId}/{topicId}
 **Example Request:**
 ```bash
 curl -X DELETE "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/topics/company-123/sales-kb?api-version=2025-05-01" \
-  -H "Ocp-Apim-Subscription-Key: your-subscription-key"
+  -H "Ocp-Apim-Subscription-Key: <YOUR_API_KEY>"
 ```
 
 **Response:** `200 OK` on success
@@ -263,7 +263,7 @@ POST /topics/files/{companyId}/{topicId}/{fileName}/{scope}
 **Example Request:**
 ```bash
 curl -X POST "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/topics/files/company-123/sales-kb/product-manual.pdf/0?api-version=2025-05-01" \
-  -H "Ocp-Apim-Subscription-Key: your-subscription-key" \
+  -H "Ocp-Apim-Subscription-Key: <YOUR_API_KEY>" \
   -H "Content-Type: application/octet-stream" \
   --data-binary @product-manual.pdf
 ```
@@ -301,7 +301,7 @@ GET /topics/files/{companyId}/{topicId}/{fileName}/url
 **Example Request:**
 ```bash
 curl -X GET "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/topics/files/company-123/sales-kb/product-manual.pdf/url?api-version=2025-05-01" \
-  -H "Ocp-Apim-Subscription-Key: your-subscription-key"
+  -H "Ocp-Apim-Subscription-Key: <YOUR_API_KEY>"
 ```
 
 **Example Response:**
@@ -335,7 +335,7 @@ DELETE /topics/files/{companyId}/{topicId}/{fileName}
 **Example Request:**
 ```bash
 curl -X DELETE "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/topics/files/company-123/sales-kb/product-manual.pdf?api-version=2025-05-01" \
-  -H "Ocp-Apim-Subscription-Key: your-subscription-key"
+  -H "Ocp-Apim-Subscription-Key: <YOUR_API_KEY>"
 ```
 
 **Response:** `200 OK` on success, `404 Not Found` if file doesn't exist
@@ -377,7 +377,7 @@ POST /topics/files/multidelete
 **Example Request:**
 ```bash
 curl -X POST "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/topics/files/multidelete?api-version=2025-05-01" \
-  -H "Ocp-Apim-Subscription-Key: your-subscription-key" \
+  -H "Ocp-Apim-Subscription-Key: <YOUR_API_KEY>" \
   -H "Content-Type: application/json" \
   -d '{
     "files": [
@@ -414,7 +414,7 @@ GET /profiles/{companyId}/{topicId}
 **Example Request:**
 ```bash
 curl -X GET "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/profiles/company-123/sales-kb?api-version=2025-05-01" \
-  -H "Ocp-Apim-Subscription-Key: your-subscription-key"
+  -H "Ocp-Apim-Subscription-Key: <YOUR_API_KEY>"
 ```
 
 **Example Response:**
@@ -460,7 +460,7 @@ GET /profiles/{companyId}/{topicId}/{profileId}/pub
 **Example Request:**
 ```bash
 curl -X GET "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/profiles/company-123/sales-kb/docs-profile/pub?api-version=2025-05-01" \
-  -H "Ocp-Apim-Subscription-Key: your-subscription-key"
+  -H "Ocp-Apim-Subscription-Key: <YOUR_API_KEY>"
 ```
 
 **Example Response:**
@@ -514,7 +514,7 @@ POST /profiles
 **Example Request:**
 ```bash
 curl -X POST "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/profiles?api-version=2025-05-01" \
-  -H "Ocp-Apim-Subscription-Key: your-subscription-key" \
+  -H "Ocp-Apim-Subscription-Key: <YOUR_API_KEY>" \
   -H "Content-Type: application/json" \
   -d '{
     "companyId": "company-123",
@@ -560,7 +560,7 @@ DELETE /profiles/{companyId}/{topicId}/{profileId}
 **Example Request:**
 ```bash
 curl -X DELETE "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/profiles/company-123/sales-kb/docs-profile?api-version=2025-05-01" \
-  -H "Ocp-Apim-Subscription-Key: your-subscription-key"
+  -H "Ocp-Apim-Subscription-Key: <YOUR_API_KEY>"
 ```
 
 **Response:** `200 OK` on success
@@ -591,7 +591,7 @@ POST /profiles/{companyId}/{topicId}/{profileId}/activateIndex
 **Example Request (Activate):**
 ```bash
 curl -X POST "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/profiles/company-123/sales-kb/docs-profile/activateIndex?api-version=2025-05-01" \
-  -H "Ocp-Apim-Subscription-Key: your-subscription-key" \
+  -H "Ocp-Apim-Subscription-Key: <YOUR_API_KEY>" \
   -H "Content-Type: application/json" \
   -d '{"isActive": true}'
 ```
@@ -622,7 +622,7 @@ GET /profiles/indexing/{companyId}/{topicId}/{profileId}/check/status
 **Example Request:**
 ```bash
 curl -X GET "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/profiles/indexing/company-123/sales-kb/docs-profile/check/status?api-version=2025-05-01" \
-  -H "Ocp-Apim-Subscription-Key: your-subscription-key"
+  -H "Ocp-Apim-Subscription-Key: <YOUR_API_KEY>"
 ```
 
 **Example Response:**
@@ -677,7 +677,7 @@ GET /agents/{companyId}/{topicId}
 **Example Request:**
 ```bash
 curl -X GET "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/agents/company-123/sales-kb?api-version=2025-05-01" \
-  -H "Ocp-Apim-Subscription-Key: your-subscription-key"
+  -H "Ocp-Apim-Subscription-Key: <YOUR_API_KEY>"
 ```
 
 **Example Response:**
@@ -721,7 +721,7 @@ GET /agents/{companyId}/{topicId}/{agentId}/pub
 **Example Request:**
 ```bash
 curl -X GET "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/agents/company-123/sales-kb/sales-assistant/pub?api-version=2025-05-01" \
-  -H "Ocp-Apim-Subscription-Key: your-subscription-key"
+  -H "Ocp-Apim-Subscription-Key: <YOUR_API_KEY>"
 ```
 
 **Example Response:**
@@ -790,7 +790,7 @@ POST /agents
 **Example Request:**
 ```bash
 curl -X POST "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/agents?api-version=2025-05-01" \
-  -H "Ocp-Apim-Subscription-Key: your-subscription-key" \
+  -H "Ocp-Apim-Subscription-Key: <YOUR_API_KEY>" \
   -H "Content-Type: application/json" \
   -d '{
     "companyId": "company-123",
@@ -839,7 +839,7 @@ DELETE /agents/{companyId}/{topicId}/{agentId}
 **Example Request:**
 ```bash
 curl -X DELETE "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/agents/company-123/sales-kb/sales-assistant?api-version=2025-05-01" \
-  -H "Ocp-Apim-Subscription-Key: your-subscription-key"
+  -H "Ocp-Apim-Subscription-Key: <YOUR_API_KEY>"
 ```
 
 **Response:** `200 OK` on success
@@ -870,7 +870,7 @@ POST /agents/{companyId}/{topicId}/{agentId}
 **Example Request:**
 ```bash
 curl -X POST "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/agents/company-123/sales-kb/sales-assistant?api-version=2025-05-01" \
-  -H "Ocp-Apim-Subscription-Key: your-subscription-key" \
+  -H "Ocp-Apim-Subscription-Key: <YOUR_API_KEY>" \
   -H "Content-Type: application/json" \
   -d '{"isActive": true}'
 ```
@@ -914,7 +914,7 @@ GET /agents/{companyId}/{topicId}/{agentId}/{endpointId}/welcome/{language}
 **Example Request:**
 ```bash
 curl -X GET "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/agents/company-123/sales-kb/sales-assistant/default/welcome/en?api-version=2025-05-01" \
-  -H "Ocp-Apim-Subscription-Key: your-subscription-key"
+  -H "Ocp-Apim-Subscription-Key: <YOUR_API_KEY>"
 ```
 
 **Example Response:**
@@ -1001,7 +1001,7 @@ POST /agents/{companyId}/{topicId}/{agentId}/{endpointId}/chat
 **Example Request:**
 ```bash
 curl -X POST "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/agents/company-123/sales-kb/sales-assistant/default/chat?api-version=2025-05-01" \
-  -H "Ocp-Apim-Subscription-Key: your-subscription-key" \
+  -H "Ocp-Apim-Subscription-Key: <YOUR_API_KEY>" \
   -H "Content-Type: application/json" \
   -d '{
     "companyId": "company-123",
@@ -1095,7 +1095,7 @@ GET /agents/{companyId}/{topicId}/{agentId}/conversations/{conversationId}
 **Example Request (Single Conversation):**
 ```bash
 curl -X GET "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/agents/company-123/sales-kb/sales-assistant/conversations/550e8400-e29b-41d4-a716-446655440000?messages=50&api-version=2025-05-01" \
-  -H "Ocp-Apim-Subscription-Key: your-subscription-key"
+  -H "Ocp-Apim-Subscription-Key: <YOUR_API_KEY>"
 ```
 
 **Example Response:**
@@ -1138,7 +1138,7 @@ curl -X GET "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/ag
 **Example Request (All Conversations):**
 ```bash
 curl -X GET "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/agents/company-123/sales-kb/sales-assistant/conversations/all?messages=100&group=true&api-version=2025-05-01" \
-  -H "Ocp-Apim-Subscription-Key: your-subscription-key"
+  -H "Ocp-Apim-Subscription-Key: <YOUR_API_KEY>"
 ```
 
 ---
@@ -1165,7 +1165,7 @@ DELETE /agents/conversations/{conversationId}
 **Example Request:**
 ```bash
 curl -X DELETE "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/agents/conversations/550e8400-e29b-41d4-a716-446655440000?api-version=2025-05-01" \
-  -H "Ocp-Apim-Subscription-Key: your-subscription-key"
+  -H "Ocp-Apim-Subscription-Key: <YOUR_API_KEY>"
 ```
 
 **Response:** `200 OK` on success
@@ -1195,7 +1195,7 @@ GET /orchestrators/{companyId}
 **Example Request:**
 ```bash
 curl -X GET "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/orchestrators/company-123?api-version=2025-05-01&list=true" \
-  -H "Ocp-Apim-Subscription-Key: your-subscription-key"
+  -H "Ocp-Apim-Subscription-Key: <YOUR_API_KEY>"
 ```
 
 **Example Response:**
@@ -1611,7 +1611,7 @@ GET /common/voices
 **Example Request:**
 ```bash
 curl -X GET "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/common/voices?api-version=2025-05-01" \
-  -H "Ocp-Apim-Subscription-Key: your-subscription-key"
+  -H "Ocp-Apim-Subscription-Key: <YOUR_API_KEY>"
 ```
 
 **Example Response:**
@@ -1669,7 +1669,7 @@ POST /common/speech
 **Example Request:**
 ```bash
 curl -X POST "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/common/speech?api-version=2025-05-01" \
-  -H "Ocp-Apim-Subscription-Key: your-subscription-key" \
+  -H "Ocp-Apim-Subscription-Key: <YOUR_API_KEY>" \
   -H "Content-Type: application/json" \
   -d '{
     "text": "Hello, how can I help you today?",

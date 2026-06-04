@@ -90,6 +90,12 @@ Install via npm:
 npm install xrcopilotlab.client.public.js
 ```
 
+Then require the client (the package is published as a CommonJS module exporting the class):
+
+```javascript
+const XRCopilotLabClient = require('xrcopilotlab.client.public.js');
+```
+
 ### Python SDK Installation
 
 Install via pip:
@@ -145,8 +151,8 @@ using XRCopilotLab.Client;
 // Initialize the client with the default (production) API version
 var client = new AppClient("<YOUR_API_KEY>");
 
-// Or specify a different API version
-var client = new AppClient("<YOUR_API_KEY>", "2025-05-01");
+// Or specify the API version explicitly:
+// var client = new AppClient("<YOUR_API_KEY>", "2025-05-01");
 
 // Access services
 var topics = await client.Topics.GetTopicsAsync("company-id", null);
@@ -160,8 +166,8 @@ var agents = await client.Agents.GetAgentsAsync("company-id", "topic-id", null);
 // Initialize the client with the default (production) API version
 const client = new XRCopilotLabClient("<YOUR_API_KEY>");
 
-// Or specify a different API version
-const client = new XRCopilotLabClient("<YOUR_API_KEY>", "2025-05-01");
+// Or specify the API version explicitly:
+// const client = new XRCopilotLabClient("<YOUR_API_KEY>", "2025-05-01");
 
 // Access services
 const topics = await client.getTopicsAsync("company-id", null);
@@ -590,30 +596,39 @@ public class CompletionLog
 
 public class RagChunkInjection
 {
-    public string ProfileId, IndexName, DocumentTitle, ChunkId;
-    public float? RerankerScore;
-    public int? Bytes;
+    public string ProfileId { get; set; }
+    public string IndexName { get; set; }
+    public string DocumentTitle { get; set; }
+    public string ChunkId { get; set; }
+    public float? RerankerScore { get; set; }
+    public int? Bytes { get; set; }
 }
 
 public class KgChunkInjection
 {
-    public string ProfileId, FileName, MimeType, Description;
+    public string ProfileId { get; set; }
+    public string FileName { get; set; }
+    public string MimeType { get; set; }
+    public string Description { get; set; }
 }
 
 public class MemoryInjection
 {
-    public Guid? MemoryId;
-    public string Category, NormalizedKey;
-    public int? Bytes;
+    public Guid? MemoryId { get; set; }
+    public string Category { get; set; }
+    public string NormalizedKey { get; set; }
+    public int? Bytes { get; set; }
 }
 
 public class PromptTruncationInfo
 {
-    public bool WasTrimmed;
-    public int HistoryMessagesTrimmed;
-    public bool SystemMessageTruncated;
-    public int EstimatedTokensBefore, EstimatedTokensAfter, SafeInputLimit;
-    public string ModelName;
+    public bool WasTrimmed { get; set; }
+    public int HistoryMessagesTrimmed { get; set; }
+    public bool SystemMessageTruncated { get; set; }
+    public int EstimatedTokensBefore { get; set; }
+    public int EstimatedTokensAfter { get; set; }
+    public int SafeInputLimit { get; set; }
+    public string ModelName { get; set; }
 }
 ```
 
@@ -664,7 +679,7 @@ public enum FeedbackRating : byte
 
 ### Orchestrator
 
-Represents an orchestration workflow definition (steps + connections + endpoints).
+Represents an orchestrator workflow definition (steps + connections + endpoints).
 
 ```csharp
 public class Orchestrator
