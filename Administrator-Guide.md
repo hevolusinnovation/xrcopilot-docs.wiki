@@ -4,6 +4,8 @@ A single reference for tenant administrators to configure all integration featur
 
 This guide focuses on **what** each feature does, **what to put in each field**, and **how to make sensible choices** during setup. For deeper, example-driven references see the [[Webhooks-Agent-Tasks]], [[Webhooks-Connections-Action-Steps]], and [[Integration-Templates]] pages.
 
+New to the platform? Start with [[Getting-Started]] for authentication and your first agent.
+
 ---
 
 ## Table of Contents
@@ -50,7 +52,7 @@ Use Agent Tasks when you want an external system (a Power Automate flow, a Share
 
 | Trigger | When to use it | Notes |
 |---------|---------------|-------|
-| **Webhook** | An external system sends an HTTPS POST to start the task | The system shows a `hookId` and a one-time `X-Api-Key`. Save the key — it won't be shown again. Optional IP whitelist. |
+| **Webhook** | An external system sends an HTTPS POST to start the task | The system shows a `hookId` and an `X-Api-Key` (shown once at creation — store it securely). Optional IP whitelist. Callers also need an APIM subscription key — see [[Webhooks-Agent-Tasks]] for the full credential list. |
 | **Schedule** | The task runs on a fixed schedule | Cron-style configuration. Times are in UTC. |
 | **Manual** | A user clicks **Run now** in the agent task detail page | No external surface |
 
@@ -134,6 +136,8 @@ Create and manage Connections under the **Connections** entry of the admin menu 
 
 ### Webhook connection fields
 
+The field names below are the JSON configuration keys exposed by the Connection editor (see [[Webhooks-Connections-Action-Steps]] for the full schema).
+
 When you create a new Connection of type **HTTP Webhook**:
 
 | Field | What to put |
@@ -182,7 +186,7 @@ For a complete walkthrough including worked examples, see [[Webhooks-Connections
 
 ### What is an Action step
 
-In an orchestrator workflow, an **Action step** invokes an external system (e.g. sends an email, calls a webhook). The step pauses execution while the call runs in the background, then resumes when the result arrives and propagates outputs to downstream steps.
+In an orchestrator workflow, an **Action step** invokes an external system (e.g. sends an email, calls a webhook); action steps are used inside **Workflow Orchestrators** (configured in the Orchestrator editor). The step pauses execution while the call runs in the background, then resumes when the result arrives and propagates outputs to downstream steps.
 
 Add an Action step from the step picker in the orchestrator editor.
 
@@ -248,7 +252,7 @@ Once mapped, you can reference the variable in any downstream step: `{{firstVoic
 
 When an Action step fails (HTTP error, timeout, body too large, SSRF block, ...) the platform populates a special context variable `lastActionError` with the failure details:
 
-```
+```text
 lastActionError.code         e.g. "StatusOutOfRange", "Timeout", "HttpError", "WebhookBlocked", "ResponseTooLarge"
 lastActionError.message      human-readable reason
 lastActionError.providerId   "webhook" or "email"
@@ -309,7 +313,7 @@ The MCP list page shows a health-check button next to each server. Click it to s
 
 ### Per-tenant vs platform-shared
 
-Most resources you configure (agents, agent tasks, connections, orchestrators) are **per-tenant**. They are visible only inside your tenant and isolated from other customers.
+Most resources you configure (agents, agent tasks, connections, workflow orchestrators) are **per-tenant**. They are visible only inside your tenant and isolated from other customers.
 
 A few MCP servers may be **platform-shared** — pre-configured by Hevolus and available to every tenant by default. You can override them per-tenant by creating a same-named MCP in your tenant; the per-tenant version then takes precedence for your tenant's agents.
 
