@@ -1,4 +1,4 @@
-# Connections & Action Step (Webhook) — Configuration Guide
+# Connections & Action Step — Webhook Provider Configuration Guide
 
 This page describes how to configure per-tenant **Connections** and how to invoke external HTTP endpoints from an orchestrator workflow using the **Action step** (`webhook/request` provider).
 
@@ -169,7 +169,9 @@ Deleting a Connection:
 
 ### Provider Capabilities
 
-```jsonc
+The `connectionRequirement` is `Optional` for the `webhook`/`request` action — a Connection can be selected or cleared.
+
+```json
 {
   "providerId": "webhook",
   "displayName": "HTTP Webhook",
@@ -178,7 +180,7 @@ Deleting a Connection:
     "supportsSecrets": true,
     "supportsTesting": true
   },
-  "connectionRequirement": "Optional"  // webhook/request — Connection is Optional
+  "connectionRequirement": "Optional"
 }
 ```
 
@@ -437,7 +439,9 @@ If a hostname resolves to a blocked IP (DNS rebinding), the request is rejected 
 
 **Connection** (`/connections` → New connection):
 
-```jsonc
+The `secret` value is set separately via the *Set / update secret* action in the UI and stored encrypted — it is not part of `configJson`.
+
+```json
 {
   "providerId": "webhook",
   "connectionId": "internal-api",
@@ -445,8 +449,7 @@ If a hostname resolves to a blocked IP (DNS rebinding), the request is rejected 
   "configJson": {
     "baseUrl": "https://your-server.example.com/api",
     "auth": { "type": "header", "headerName": "x-functions-key" }
-  },
-  "secret": "<the API/function key>"
+  }
 }
 ```
 

@@ -32,7 +32,7 @@ XRCopilot **Agent Tasks** allow external systems to trigger AI agent executions 
 | **Inbound** (Trigger) | Your system sends an HTTP POST to invoke an agent task |
 | **Outbound** (Delivery) | XRCopilot sends execution results back to your system |
 
-```
+```text
 ┌──────────────────┐   POST {base-url}/hooks/{hookId}   ┌──────────────────────┐
 │  Your System     │ ───────────────────────────────────>│  XRCopilot           │
 │  (Power Automate,│                                     │                      │
@@ -51,7 +51,7 @@ All API endpoints are exposed through **Azure API Management** (APIM). Do not ca
 |-------------|----------|
 | **Production** | `https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public` |
 
-All requests require an **APIM subscription key** passed via the `Ocp-Apim-Subscription-Key` header (see [Authentication](#authentication)).
+All requests require an **APIM subscription key** passed via the `Ocp-Apim-Subscription-Key` header (see [Authentication](#authentication) under [Inbound Webhook](#inbound-webhook-trigger)).
 
 ---
 
@@ -72,8 +72,8 @@ You also need an **APIM subscription key**, provided separately by your XRCopilo
 
 ```bash
 curl -X POST "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/hooks/wh_a1b2c3d4e5f6" \
-  -H "Ocp-Apim-Subscription-Key: YOUR_APIM_SUBSCRIPTION_KEY" \
-  -H "X-Api-Key: YOUR_WEBHOOK_API_KEY" \
+  -H "Ocp-Apim-Subscription-Key: <YOUR_API_KEY>" \
+  -H "X-Api-Key: <YOUR_WEBHOOK_API_KEY>" \
   -H "Content-Type: application/json" \
   -d '{"customer_name": "Acme Corp", "question": "What is the project status?"}'
 ```
@@ -88,7 +88,7 @@ The webhook returns `202 Accepted` immediately. The agent executes asynchronousl
 
 ### Endpoint
 
-```
+```http
 POST {base-url}/hooks/{hookId}
 ```
 
@@ -113,8 +113,8 @@ Every request requires **two** authentication headers:
 ```http
 POST /api/lab-public/hooks/wh_a1b2c3d4e5f6 HTTP/1.1
 Host: apim-hipexr-prod-italynorth.azure-api.net
-Ocp-Apim-Subscription-Key: YOUR_APIM_SUBSCRIPTION_KEY
-X-Api-Key: YOUR_WEBHOOK_API_KEY
+Ocp-Apim-Subscription-Key: <YOUR_API_KEY>
+X-Api-Key: <YOUR_WEBHOOK_API_KEY>
 Content-Type: application/json
 ```
 
@@ -164,9 +164,11 @@ The request body must be valid JSON (or empty). The payload is passed to the age
 
 **Success:**
 
-```
+```http
 HTTP/1.1 202 Accepted
+```
 
+```json
 {
   "accepted": true
 }
@@ -343,7 +345,7 @@ If your endpoint returns an error (non-2xx HTTP status), XRCopilot retries the d
 
 ## Execution Lifecycle
 
-```
+```text
 1. Your System            POST {base-url}/hooks/{hookId}
        |                  (Ocp-Apim-Subscription-Key + X-Api-Key)
        |                                   |
@@ -534,8 +536,8 @@ Aggregated statistics are available per task:
 ```bash
 # Invoke agent task
 curl -X POST "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/hooks/wh_a1b2c3d4e5f6" \
-  -H "Ocp-Apim-Subscription-Key: YOUR_APIM_SUBSCRIPTION_KEY" \
-  -H "X-Api-Key: YOUR_WEBHOOK_API_KEY" \
+  -H "Ocp-Apim-Subscription-Key: <YOUR_API_KEY>" \
+  -H "X-Api-Key: <YOUR_WEBHOOK_API_KEY>" \
   -H "Content-Type: application/json" \
   -d '{
     "customer_name": "Acme Corp",
@@ -567,8 +569,8 @@ import requests
 
 BASE_URL = "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public"
 HOOK_ID = "wh_a1b2c3d4e5f6"
-APIM_KEY = "YOUR_APIM_SUBSCRIPTION_KEY"
-API_KEY = "YOUR_WEBHOOK_API_KEY"
+APIM_KEY = "<YOUR_API_KEY>"
+API_KEY = "<YOUR_WEBHOOK_API_KEY>"
 
 # Trigger agent task
 response = requests.post(
@@ -622,8 +624,8 @@ const response = await fetch(
   {
     method: "POST",
     headers: {
-      "Ocp-Apim-Subscription-Key": "YOUR_APIM_SUBSCRIPTION_KEY",
-      "X-Api-Key": "YOUR_WEBHOOK_API_KEY",
+      "Ocp-Apim-Subscription-Key": "<YOUR_API_KEY>",
+      "X-Api-Key": "<YOUR_WEBHOOK_API_KEY>",
       "Content-Type": "application/json"
     },
     body: JSON.stringify({
@@ -672,8 +674,8 @@ var hookId = "wh_a1b2c3d4e5f6";
 
 // Trigger agent task
 var request = new HttpRequestMessage(HttpMethod.Post, $"{baseUrl}/hooks/{hookId}");
-request.Headers.Add("Ocp-Apim-Subscription-Key", "YOUR_APIM_SUBSCRIPTION_KEY");
-request.Headers.Add("X-Api-Key", "YOUR_WEBHOOK_API_KEY");
+request.Headers.Add("Ocp-Apim-Subscription-Key", "<YOUR_API_KEY>");
+request.Headers.Add("X-Api-Key", "<YOUR_WEBHOOK_API_KEY>");
 request.Content = JsonContent.Create(new
 {
     customer_name = "Acme Corp",
@@ -720,7 +722,7 @@ record FileInfo(string FileName, string Url, string ContentType);
 |-------|---------|--------------|
 | Daily executions per task | 100 | Yes (`maxDailyExecutions`) |
 | Execution timeout | 300s | Yes (`timeoutSeconds`) |
-| Outbound webhook timeout | 30s | Yes (server configuration) |
+| Outbound webhook timeout | 30s | No (platform setting) |
 | Outbound delivery retries | 3 | Yes (`maxRetries`) |
 | Inbound payload size | ~100 MB | No (platform limit) |
 

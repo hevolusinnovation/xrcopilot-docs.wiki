@@ -2,73 +2,73 @@
 
 Step-by-step guides for integrating XRCopilot Agent Tasks with Power Automate, SharePoint, and Azure Logic Apps.
 
-> **Prerequisiti**: un Agent Task configurato con trigger Webhook, l'API key generata, e la subscription key APIM. Vedi [[Webhooks-Agent-Tasks]] per i dettagli tecnici completi. Per invocare endpoint HTTP esterni *dall'interno* di un workflow orchestrator, vedi [[Webhooks-Connections-Action-Steps]].
+> **Prerequisites**: an Agent Task configured with a Webhook trigger, the generated API key, and the APIM subscription key. See [[Webhooks-Agent-Tasks]] for the full technical details. To invoke external HTTP endpoints *from inside* an orchestrator workflow, see [[Webhooks-Connections-Action-Steps]].
 
 ---
 
 ## Table of Contents
 
-- [Credenziali Necessarie](#credenziali-necessarie)
+- [Required Credentials](#required-credentials)
 - [Power Automate](#power-automate)
 - [SharePoint](#sharepoint)
 - [Azure Logic Apps](#azure-logic-apps)
-- [Ricezione Risultati (Outbound Webhook)](#ricezione-risultati-outbound-webhook)
+- [Receiving Results (Outbound Webhook)](#receiving-results-outbound-webhook)
 - [Troubleshooting](#troubleshooting)
 
 ---
 
-## Credenziali Necessarie
+## Required Credentials
 
-Tutte le integrazioni richiedono queste credenziali:
+All integrations require these credentials:
 
-| Credenziale | Dove trovarla | Dove configurarla |
+| Credential | Where to find it | Where to configure it |
 |-------------|---------------|-------------------|
-| **APIM Subscription Key** | Fornita dall'amministratore XRCopilot | Header `Ocp-Apim-Subscription-Key` |
-| **Webhook API Key** | Generata alla creazione del webhook (mostrata una sola volta) | Header `X-Api-Key` |
-| **Hook ID** | Visibile nella configurazione del webhook (formato `wh_...`) | URL path |
+| **APIM Subscription Key** | Provided by your XRCopilot administrator | `Ocp-Apim-Subscription-Key` header |
+| **Webhook API Key** | Generated when the webhook is created (shown only once) | `X-Api-Key` header |
+| **Hook ID** | Visible in the webhook configuration (format `wh_...`) | URL path |
 
-**URL Base:**
+**Base URL:**
 ```
 https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/hooks/{hookId}
 ```
 
-> **Sicurezza:** Archiviare le credenziali in Azure Key Vault o nelle variabili d'ambiente del flow/logic app. Non inserirle direttamente nel codice del flow.
+> **Security:** Store credentials in Azure Key Vault or in the environment variables of the flow/logic app. Do not embed them directly in the flow code.
 
 ---
 
 ## Power Automate
 
-### Scenario 1: Trigger manuale con invio risultati via email
+### Scenario 1: Manual trigger with email result delivery
 
-Un flow attivato manualmente che invoca un agente AI e invia i risultati via email.
+A manually triggered flow that invokes an AI agent and sends the results via email.
 
-**Quando usarlo:** Report on-demand, analisi ad hoc, Q&A con l'agente.
+**When to use it:** On-demand reports, ad hoc analysis, Q&A with the agent.
 
-#### Step 1 — Creare il flow
+#### Step 1 — Create the flow
 
 1. Power Automate > **My flows** > **New flow** > **Instant cloud flow**
-2. Nome: `XRCopilot - Report On-Demand`
+2. Name: `XRCopilot - Report On-Demand`
 3. Trigger: **Manually trigger a flow**
-4. Aggiungere un input di testo nel trigger:
-   - **Input name:** `Domanda`
+4. Add a text input to the trigger:
+   - **Input name:** `Question`
    - **Input type:** Text
 
-#### Step 2 — Azione HTTP (invoke webhook)
+#### Step 2 — HTTP action (invoke webhook)
 
-1. Aggiungere azione **HTTP**
-2. Configurazione:
+1. Add an **HTTP** action
+2. Configuration:
 
-| Campo | Valore |
+| Field | Value |
 |-------|--------|
 | **Method** | `POST` |
 | **URI** | `https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/hooks/wh_YOUR_HOOK_ID` |
-| **Headers** | (vedi sotto) |
-| **Body** | (vedi sotto) |
+| **Headers** | (see below) |
+| **Body** | (see below) |
 
 **Headers:**
 ```
-Ocp-Apim-Subscription-Key: YOUR_APIM_KEY
-X-Api-Key: YOUR_WEBHOOK_API_KEY
+Ocp-Apim-Subscription-Key: <YOUR_API_KEY>
+X-Api-Key: <YOUR_WEBHOOK_API_KEY>
 Content-Type: application/json
 ```
 
@@ -81,46 +81,46 @@ Content-Type: application/json
 }
 ```
 
-#### Step 3 — Condizione di verifica
+#### Step 3 — Verification condition
 
-1. Aggiungere azione **Condition**
-2. Condizione: `Status code` **is equal to** `202`
-3. **If yes**: proseguire
-4. **If no**: aggiungere azione **Send an email (V2)** con notifica errore
+1. Add a **Condition** action
+2. Condition: `Status code` **is equal to** `202`
+3. **If yes**: continue
+4. **If no**: add a **Send an email (V2)** action with an error notification
 
-#### Step 4 — Notifica invio
+#### Step 4 — Submission notification
 
-1. Nel ramo **If yes**, aggiungere **Send an email (V2)**
-2. Oggetto: `[XRCopilot] Richiesta inviata`
-3. Body: `La tua richiesta e' stata presa in carico. Riceverai i risultati via email/inbox XRCopilot appena disponibili.`
+1. In the **If yes** branch, add **Send an email (V2)**
+2. Subject: `[XRCopilot] Request submitted`
+3. Body: `Your request has been received. You will receive the results via email/XRCopilot inbox as soon as they are available.`
 
-> **Nota:** I risultati vengono consegnati in modo asincrono tramite le output actions configurate nell'Agent Task (email, webhook, inbox). Non e' necessario attendere nel flow.
+> **Note:** Results are delivered asynchronously via the output actions configured in the Agent Task (email, webhook, inbox). There is no need to wait inside the flow.
 
 ---
 
-### Scenario 2: Trigger automatico da form e ricezione risultati
+### Scenario 2: Automatic trigger from a form and result reception
 
-Un flow che si attiva quando un utente compila un Microsoft Form e riceve i risultati tramite webhook di ritorno.
+A flow that triggers when a user fills out a Microsoft Form and receives the results via a return webhook.
 
-**Quando usarlo:** Richieste strutturate da utenti interni (es. richiesta analisi, generazione documenti).
+**When to use it:** Structured requests from internal users (e.g., analysis requests, document generation).
 
-#### Step 1 — Creare il form
+#### Step 1 — Create the form
 
 1. Microsoft Forms > **New Form**
-2. Campi suggeriti:
-   - `Tipo Richiesta` (Choice: Analisi, Report, Q&A)
-   - `Descrizione` (Long text)
-   - `Priorita'` (Choice: Alta, Media, Bassa)
+2. Suggested fields:
+   - `Request Type` (Choice: Analysis, Report, Q&A)
+   - `Description` (Long text)
+   - `Priority` (Choice: High, Medium, Low)
 
-#### Step 2 — Flow con trigger Forms
+#### Step 2 — Flow with Forms trigger
 
 1. Power Automate > **New flow** > **Automated cloud flow**
 2. Trigger: **When a new response is submitted** (Microsoft Forms)
-3. Azione: **Get response details**
+3. Action: **Get response details**
 
-#### Step 3 — Azione HTTP
+#### Step 3 — HTTP action
 
-1. Aggiungere azione **HTTP** con:
+1. Add an **HTTP** action with:
 
 **Body:**
 ```json
@@ -132,28 +132,28 @@ Un flow che si attiva quando un utente compila un Microsoft Form e riceve i risu
 }
 ```
 
-**Headers:** come nello Scenario 1.
+**Headers:** same as Scenario 1.
 
-#### Step 4 — Ricezione risultati (opzionale)
+#### Step 4 — Result reception (optional)
 
-Per ricevere i risultati nel flow, configurare un secondo flow con trigger **When an HTTP request is received**. Vedi la sezione [Ricezione Risultati](#ricezione-risultati-outbound-webhook).
+To receive results in the flow, configure a second flow with a **When an HTTP request is received** trigger. See the [Receiving Results](#receiving-results-outbound-webhook) section.
 
 ---
 
-### Scenario 3: Trigger schedulato giornaliero
+### Scenario 3: Scheduled daily trigger
 
-Un flow che invoca l'agente ogni giorno a un orario prestabilito.
+A flow that invokes the agent every day at a preset time.
 
-**Quando usarlo:** Report giornalieri automatici, monitoring, digest.
+**When to use it:** Automatic daily reports, monitoring, digests.
 
-> **Nota:** Questo scenario e' alternativo alla schedule nativa di XRCopilot. Usare la schedule nativa quando non serve logica aggiuntiva nel flow.
+> **Note:** This scenario is an alternative to XRCopilot's native schedule. Use the native schedule when no additional logic is needed in the flow.
 
-#### Step 1 — Creare il flow
+#### Step 1 — Create the flow
 
 1. Power Automate > **New flow** > **Scheduled cloud flow**
-2. Frequenza: **Day**, ora: `09:00`, timezone: `(UTC+01:00) Rome`
+2. Frequency: **Day**, time: `09:00`, timezone: `(UTC+01:00) Rome`
 
-#### Step 2 — Azione HTTP
+#### Step 2 — HTTP action
 
 **Body:**
 ```json
@@ -163,34 +163,34 @@ Un flow che invoca l'agente ogni giorno a un orario prestabilito.
 }
 ```
 
-**Headers:** come nello Scenario 1.
+**Headers:** same as Scenario 1.
 
 ---
 
 ## SharePoint
 
-### Scenario 1: Analisi documento al caricamento
+### Scenario 1: Document analysis on upload
 
-Quando un documento viene caricato in una document library SharePoint, il flow invoca l'agente per analizzarlo.
+When a document is uploaded to a SharePoint document library, the flow invokes the agent to analyze it.
 
-**Quando usarlo:** Classificazione automatica documenti, estrazione dati, compliance check.
+**When to use it:** Automatic document classification, data extraction, compliance checks.
 
-#### Step 1 — Creare il flow
+#### Step 1 — Create the flow
 
 1. Power Automate > **New flow** > **Automated cloud flow**
 2. Trigger: **When a file is created (properties only)** (SharePoint)
-3. Configurare:
-   - **Site Address:** il sito SharePoint
-   - **Library Name:** la document library target
+3. Configure:
+   - **Site Address:** the SharePoint site
+   - **Library Name:** the target document library
 
-#### Step 2 — Ottenere il link al file
+#### Step 2 — Get the file link
 
-1. Aggiungere azione **Get file properties** (SharePoint)
-2. Aggiungere azione **Create sharing link for a file or folder** (SharePoint)
-   - **Link Type:** `Organization` (link interno)
+1. Add a **Get file properties** action (SharePoint)
+2. Add a **Create sharing link for a file or folder** action (SharePoint)
+   - **Link Type:** `Organization` (internal link)
    - **Link Scope:** `Organization`
 
-#### Step 3 — Azione HTTP
+#### Step 3 — HTTP action
 
 **Body:**
 ```json
@@ -203,32 +203,32 @@ Quando un documento viene caricato in una document library SharePoint, il flow i
 }
 ```
 
-#### Step 4 — Aggiornare i metadati SharePoint (opzionale)
+#### Step 4 — Update SharePoint metadata (optional)
 
-Se si configura un outbound webhook per ricevere i risultati, un secondo flow puo' aggiornare i metadati del file SharePoint con i risultati dell'analisi:
+If you configure an outbound webhook to receive the results, a second flow can update the SharePoint file metadata with the analysis results:
 
-1. Flow con trigger **When an HTTP request is received**
-2. Azione: **Update file properties** (SharePoint)
-   - Aggiornare colonne personalizzate (es. `Classificazione`, `Riepilogo`)
+1. Flow with a **When an HTTP request is received** trigger
+2. Action: **Update file properties** (SharePoint)
+   - Update custom columns (e.g., `Classification`, `Summary`)
 
 ---
 
-### Scenario 2: Elaborazione lista SharePoint
+### Scenario 2: SharePoint list processing
 
-Elaborare elementi di una lista SharePoint in batch, inviandoli all'agente per analisi o arricchimento.
+Process SharePoint list items in batch, sending them to the agent for analysis or enrichment.
 
-**Quando usarlo:** Arricchimento dati, analisi batch, generazione contenuti per ogni elemento.
+**When to use it:** Data enrichment, batch analysis, content generation for each item.
 
-#### Step 1 — Creare il flow
+#### Step 1 — Create the flow
 
-1. Trigger: **Recurrence** (es. ogni lunedi' alle 8:00)
-2. Azione: **Get items** (SharePoint)
-   - Filtro: `Status eq 'Da elaborare'`
+1. Trigger: **Recurrence** (e.g., every Monday at 8:00)
+2. Action: **Get items** (SharePoint)
+   - Filter: `Status eq 'Da elaborare'`
 
 #### Step 2 — Apply to each
 
-1. Aggiungere **Apply to each** sulla collezione di item
-2. Dentro il ciclo, aggiungere azione **HTTP**
+1. Add **Apply to each** over the item collection
+2. Inside the loop, add an **HTTP** action
 
 **Body:**
 ```json
@@ -240,33 +240,33 @@ Elaborare elementi di una lista SharePoint in batch, inviandoli all'agente per a
 }
 ```
 
-3. Dopo l'HTTP, aggiungere **Update item** per cambiare lo stato a `In elaborazione`
+3. After the HTTP action, add **Update item** to change the status to `In elaborazione`
 
-> **Attenzione:** Rispettare il rate limit. Se la lista ha molti elementi, usare `batchWindowSeconds > 0` nella configurazione webhook per aggregare le richieste.
+> **Caution:** Respect the rate limit. If the list has many items, use `batchWindowSeconds > 0` in the webhook configuration to aggregate the requests.
 
 ---
 
 ## Azure Logic Apps
 
-### Scenario 1: Orchestrazione con Service Bus
+### Scenario 1: Orchestration with Service Bus
 
-Integrare XRCopilot in un workflow piu' ampio che usa Azure Service Bus per disaccoppiare i passi.
+Integrate XRCopilot into a larger workflow that uses Azure Service Bus to decouple the steps.
 
-**Quando usarlo:** Pipeline enterprise, orchestrazioni multi-sistema, workflow con compensazione.
+**When to use it:** Enterprise pipelines, multi-system orchestrations, workflows with compensation.
 
-#### Step 1 — Creare la Logic App
+#### Step 1 — Create the Logic App
 
-1. Azure Portal > **Logic Apps** > **Create** > **Consumption** (o Standard)
+1. Azure Portal > **Logic Apps** > **Create** > **Consumption** (or Standard)
 2. Workflow: **Blank Logic App**
 
-#### Step 2 — Trigger Service Bus
+#### Step 2 — Service Bus trigger
 
 1. Trigger: **When a message is received in a queue (auto-complete)**
-2. Queue: `agent-task-requests` (o il nome della vostra coda)
+2. Queue: `agent-task-requests` (or your queue name)
 
-#### Step 3 — Parse del messaggio
+#### Step 3 — Parse the message
 
-1. Azione: **Parse JSON**
+1. Action: **Parse JSON**
 2. Schema:
 ```json
 {
@@ -279,9 +279,9 @@ Integrare XRCopilot in un workflow piu' ampio che usa Azure Service Bus per disa
 }
 ```
 
-#### Step 4 — Azione HTTP
+#### Step 4 — HTTP action
 
-1. Azione: **HTTP**
+1. Action: **HTTP**
 
 **URI:** `https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/hooks/wh_YOUR_HOOK_ID`
 
@@ -293,7 +293,10 @@ Content-Type: application/json
 ```
 
 **Body:**
-```json
+
+Note: `@{...}` expressions are evaluated by Logic Apps at runtime; the resulting body is valid JSON.
+
+```text
 {
   "correlation_id": "@{body('Parse_JSON')?['correlationId']}",
   "request_type": "@{body('Parse_JSON')?['requestType']}",
@@ -301,41 +304,44 @@ Content-Type: application/json
 }
 ```
 
-#### Step 5 — Gestione errori
+#### Step 5 — Error handling
 
-1. Configurare **Run after** sull'azione HTTP: `has failed`, `has timed out`
-2. Nel ramo errore: inviare un messaggio alla dead letter queue o notificare via email
+1. Configure **Run after** on the HTTP action: `has failed`, `has timed out`
+2. In the error branch: send a message to the dead letter queue or notify via email
 
-> **Best practice:** Utilizzare i parametri della Logic App (o Key Vault reference) per le credenziali, non valori inline.
+> **Best practice:** Use the Logic App parameters (or Key Vault references) for credentials, not inline values.
 
-#### Step 6 — Parametri Logic App
+#### Step 6 — Logic App parameters
 
-Configurare i parametri nel designer o nel template ARM:
+Configure the parameters in the designer or in the ARM template:
 
-| Parametro | Tipo | Valore |
-|-----------|------|--------|
-| `ApimKey` | SecureString | La subscription key APIM |
-| `WebhookApiKey` | SecureString | L'API key del webhook |
+| Parameter | Type | Value |
+|-----------|------|-------|
+| `ApimKey` | SecureString | The APIM subscription key |
+| `WebhookApiKey` | SecureString | The webhook API key |
 
 ---
 
-### Scenario 2: Elaborazione email in arrivo
+### Scenario 2: Incoming email processing
 
-Quando arriva un'email con specifiche caratteristiche, estrarre il contenuto e invocarlo all'agente.
+When an email with specific characteristics arrives, extract the content and invoke the agent with it.
 
-**Quando usarlo:** Automazione customer support, analisi richieste via email, triage automatico.
+**When to use it:** Customer support automation, email request analysis, automatic triage.
 
-#### Step 1 — Trigger email
+#### Step 1 — Email trigger
 
 1. Trigger: **When a new email arrives (V3)** (Office 365 Outlook)
-2. Filtri:
+2. Filters:
    - **Subject Filter:** `[Support]`
-   - **Include Attachments:** Yes (se necessario)
+   - **Include Attachments:** Yes (if needed)
 
-#### Step 2 — Azione HTTP
+#### Step 2 — HTTP action
 
 **Body:**
-```json
+
+Note: `@{...}` expressions are evaluated by Logic Apps at runtime; the resulting body is valid JSON.
+
+```text
 {
   "action": "analyze_email",
   "subject": "@{triggerOutputs()?['body/subject']}",
@@ -346,23 +352,23 @@ Quando arriva un'email con specifiche caratteristiche, estrarre il contenuto e i
 }
 ```
 
-#### Step 3 — Gestione allegati (opzionale)
+#### Step 3 — Attachment handling (optional)
 
-Se l'email ha allegati:
+If the email has attachments:
 
-1. **Apply to each** sugli allegati
-2. **Create file** (OneDrive/SharePoint) per salvare l'allegato
-3. Includere il link nel payload webhook
+1. **Apply to each** over the attachments
+2. **Create file** (OneDrive/SharePoint) to save the attachment
+3. Include the link in the webhook payload
 
 ---
 
-## Ricezione Risultati (Outbound Webhook)
+## Receiving Results (Outbound Webhook)
 
-Per ricevere i risultati dell'esecuzione nel flow/logic app, configurare un endpoint HTTP come output action nell'Agent Task.
+To receive execution results in the flow/logic app, configure an HTTP endpoint as an output action in the Agent Task.
 
 ### Power Automate
 
-#### Step 1 — Creare il flow di ricezione
+#### Step 1 — Create the receiving flow
 
 1. Power Automate > **New flow** > **Automated cloud flow**
 2. Trigger: **When an HTTP request is received**
@@ -395,69 +401,65 @@ Per ricevere i risultati dell'esecuzione nel flow/logic app, configurare un endp
 }
 ```
 
-> **Nota**: dal 22 maggio 2026, il body dell'outbound webhook è templato. Lo schema mostrato sopra è il **default** — viene emesso quando `bodyTemplate` non è configurato lato XRCopilot. Se il template è personalizzato, lo schema cambia di conseguenza. Vedi la sezione "Custom body templates" in [[Webhooks-Agent-Tasks]].
+> **Note**: as of May 22, 2026, the outbound webhook body is templated. The schema shown above is the **default** — it is emitted when `bodyTemplate` is not configured on the XRCopilot side. If the template is customized, the schema changes accordingly. See the "Custom body templates" section in [[Webhooks-Agent-Tasks]].
 
-4. Copiare l'**HTTP POST URL** generato dal trigger
+4. Copy the **HTTP POST URL** generated by the trigger
 
-#### Step 2 — Configurare l'output action in XRCopilot
+#### Step 2 — Configure the output action in XRCopilot
 
-1. Nell'editor dell'Agent Task > tab **Output**
-2. Abilitare **Outbound Webhook**
-3. Incollare l'URL del trigger Power Automate
+1. In the Agent Task editor > **Output** tab
+2. Enable **Outbound Webhook**
+3. Paste the Power Automate trigger URL
 4. Method: `POST`
-5. Include Full Response: abilitato
+5. Include Full Response: enabled
 
-#### Step 3 — Processare i risultati
+#### Step 3 — Process the results
 
-Nel flow di ricezione, dopo il trigger:
+In the receiving flow, after the trigger:
 
 1. **Condition**: `status` is equal to `Completed`
 2. **If yes**:
-   - Salvare `agentResponse` in SharePoint/OneDrive
-   - Inviare email con i risultati
-   - Aggiornare un record CRM
+   - Save `agentResponse` to SharePoint/OneDrive
+   - Send an email with the results
+   - Update a CRM record
 3. **If no**:
-   - Notificare l'errore via Teams/email
-4. **Response**: restituire `200 OK` con body `{ "received": true }`
+   - Notify the error via Teams/email
+4. **Response**: return `200 OK` with body `{ "received": true }`
 
 ### Azure Logic Apps
 
-Identico al pattern Power Automate. Usare il trigger **When an HTTP request is received** e configurare lo schema JSON come sopra.
+Identical to the Power Automate pattern. Use the **When an HTTP request is received** trigger and configure the JSON schema as above.
 
 ---
 
 ## Troubleshooting
 
-### Errori comuni
+### Common errors
 
-| Problema | Causa | Soluzione |
+| Problem | Cause | Solution |
 |----------|-------|-----------|
-| HTTP 401 Unauthorized | API key o APIM key mancante/errata | Verificare entrambi gli header. La webhook API key e' case-sensitive. |
-| HTTP 403 Forbidden | Webhook disabilitato o IP non in whitelist | Verificare che il webhook sia abilitato e che l'IP del connettore sia in whitelist. |
-| HTTP 404 Not Found | Hook ID errato | Verificare il hookId nell'URL (formato `wh_...`). |
-| Nessun risultato ricevuto | Output action non configurata | Verificare che almeno un output action (email/webhook/inbox) sia abilitato nel tab Output. |
-| Risultati duplicati | Flow di ricezione senza deduplica | Usare l'header `X-XRCopilot-ExecutionId` (o `X-Idempotency-Key`) per deduplica. |
-| Timeout del flow | Execution timeout troppo basso | Aumentare `timeoutSeconds` nel tab Policy dell'Agent Task. |
-| Quota exceeded | Troppe esecuzioni giornaliere | Aumentare `maxDailyExecutions` nel tab Policy, o usare batching. |
+| HTTP 401 Unauthorized | Missing/incorrect API key or APIM key | Check both headers. The webhook API key is case-sensitive. |
+| HTTP 403 Forbidden | Webhook disabled or IP not in whitelist | Verify that the webhook is enabled and that the connector's IP is in the whitelist. |
+| HTTP 404 Not Found | Incorrect Hook ID | Check the hookId in the URL (format `wh_...`). |
+| No results received | Output action not configured | Verify that at least one output action (email/webhook/inbox) is enabled in the Output tab. |
+| Duplicate results | Receiving flow without deduplication | Use the `X-XRCopilot-ExecutionId` header (or `X-Idempotency-Key`) for deduplication. |
+| Flow timeout | Execution timeout too low | Increase `timeoutSeconds` in the Agent Task's Policy tab. |
+| Quota exceeded | Too many daily executions | Increase `maxDailyExecutions` in the Policy tab, or use batching. |
 
-### IP degli outbound webhook XRCopilot
+### XRCopilot outbound webhook IPs
 
-Per configurare il firewall o le regole di accesso del vostro endpoint di ricezione, gli outbound webhook provengono dagli IP in uscita della piattaforma (regione Italy North). Contattare l'amministratore XRCopilot per la lista aggiornata degli IP in uscita.
+To configure your receiving endpoint's firewall or access rules, outbound webhooks originate from the platform's outbound IPs (Italy North region). Contact your XRCopilot administrator for the up-to-date list of outbound IPs.
 
-### Log e diagnostica
+### Logs and diagnostics
 
-1. **Tab Monitoring** dell'Agent Task: statistiche esecuzioni, grafici trend, quota usage
-2. **Execution Logs**: dettaglio di ogni esecuzione (input, output, durata, errori)
-3. **Delivery Logs**: stato di consegna per ogni output action (delivered/failed/retrying)
+1. **Monitoring tab** of the Agent Task: execution statistics, trend charts, quota usage
+2. **Execution Logs**: detail of each execution (input, output, duration, errors)
+3. **Delivery Logs**: delivery status for each output action (delivered/failed/retrying)
 
 ---
 
 ## See Also
 
-- [[Webhooks-Agent-Tasks]] — riferimento tecnico completo del webhook Agent Task
-- [[Webhooks-Connections-Action-Steps]] — invocare endpoint HTTP esterni da un orchestrator
+- [[Webhooks-Agent-Tasks]] — full technical reference for the Agent Task webhook
+- [[Webhooks-Connections-Action-Steps]] — invoke external HTTP endpoints from an orchestrator
 - [[REST-API-Reference]] · [[Getting-Started]] · [[SDK-Overview]]
-
----
-
-*Ultimo aggiornamento: 2026-05-22*
