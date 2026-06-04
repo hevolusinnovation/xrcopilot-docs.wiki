@@ -4,6 +4,8 @@
 
 The JavaScript SDK exposes a single flat client — every operation is a method directly on `XRCopilotLabClient` (no service grouping). Methods return `null` (or `false`/`[]`, depending on the call) and log to the console on error rather than throwing.
 
+Replace the placeholder identifiers (`<YOUR_API_KEY>`, `company-id`, `topic-id`, `agent-id`, `endpoint-id`, `profile-id`, `orchestrator-id`) with your own values.
+
 > **Prompt object keys are PascalCase.** The chat methods read `CompanyId`, `TopicId`, `AgentId`, `EndpointId`, and `Message` off the prompt object to build the request route — use those exact casings.
 
 ## 1. Client setup
@@ -93,7 +95,7 @@ async function asyncChat() {
         await new Promise(r => setTimeout(r, 2000));
         const history = await client.getConversationHistoryAsync(
             accepted.companyId, accepted.topicId, accepted.agentId, conversationId, 2);
-        const messages = history?.Messages ?? history?.messages ?? [];
+        const messages = history?.Messages ?? [];
         const reply = messages.filter(m => m.role === "assistant" && m.content).pop();
         if (reply) {
             console.log(reply.content);
@@ -108,7 +110,7 @@ asyncChat();
 
 ## 3. Upload a file to a topic and check indexing status
 
-`uploadFileAsync` accepts a `File`, `Blob`, or `ArrayBuffer`, the topic identifiers, the target file name, and the scope (`0` = Profile, `1` = Agent). Indexing runs server-side after upload — poll `getIndexingStatus`, passing a profile object whose `CompanyId`, `TopicId`, and `ProfileId` keys identify the index.
+`uploadFileAsync` accepts a `File`, `Blob`, or `ArrayBuffer`, the topic identifiers, the target file name, and the scope (`0` = Profile, `1` = Agent). Indexing runs server-side after upload — check the current indexing status with `getIndexingStatus`, passing a profile object whose `CompanyId`, `TopicId`, and `ProfileId` keys identify the index.
 
 ```javascript
 const XRCopilotLabClient = require('xrcopilotlab.client.public.js');
@@ -143,6 +145,8 @@ uploadAndCheck();
 ## 4. Run an orchestrator and read the result/events
 
 `executeOrchestrationAndWaitAsync` starts the orchestration, streams its SSE events, calls `onUserInteractionRequired` whenever the workflow pauses for input, and resolves with the final `OrchestrationResult`. `onProgress` fires for every event as the run advances.
+
+> The interaction object handed to `onUserInteractionRequired` is the raw SSE payload, so the identifier is `interaction.interactionId`. (The .NET and Python SDKs expose the same value as `RequestId` / `interaction_id` respectively.)
 
 ```javascript
 const XRCopilotLabClient = require('xrcopilotlab.client.public.js');

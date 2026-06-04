@@ -432,8 +432,13 @@ The Common Service provides access to shared utilities.
 > **Cross-language conventions.** The model definitions below show the .NET
 > shape with PascalCase property names. The other SDKs translate the same
 > shape:
-> * **JavaScript** — plain JS objects with camelCase keys
->   (`{ companyId, topicId, ... }`).
+> * **JavaScript** — plain JS objects. **Request** keys you build
+>   (e.g. the chat prompt) use the casing each method documents
+>   (`CompanyId`, `TopicId`, `Message`, …), and they serialise to the
+>   camelCase wire shape. **Response** bodies are returned verbatim from
+>   `response.json()` with no transformation, so they carry the API's
+>   PascalCase property names — read `response.Message`,
+>   `response.ConversationId`, `history.Messages`, etc.
 > * **Python** — Pydantic v2 classes inheriting from
 >   `xrcopilotlab.models._base.CamelCaseModel` with snake_case Python
 >   field names (`company_id`, `topic_id`). The base class accepts

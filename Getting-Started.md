@@ -120,7 +120,7 @@ const prompt = {
 };
 
 const response = await client.chatAsync(prompt);
-console.log(response.message);
+console.log(response.Message);
 ```
 
 ### Python

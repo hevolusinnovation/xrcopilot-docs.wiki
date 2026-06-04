@@ -2,7 +2,7 @@
 
 > Package: `Hevolus.XRCopilotLab.Client.Public` (.NET 8.0+) · See [[SDK-Overview]] for installation and configuration.
 
-Every snippet below is self-contained. Replace the placeholder identifiers (`<YOUR_API_KEY>`, `company-id`, `topic-id`, `agent-id`, `endpoint-id`, `orchestrator-id`) with your own values. All service methods hang off the five service properties on `AppClient`: `Topics`, `Profiles`, `Agents`, `Orchestrators`, `Common`.
+Every snippet below is self-contained. Replace the placeholder identifiers (`<YOUR_API_KEY>`, `company-id`, `topic-id`, `agent-id`, `endpoint-id`, `profile-id`, `orchestrator-id`) with your own values. All service methods hang off the five service properties on `AppClient`: `Topics`, `Profiles`, `Agents`, `Orchestrators`, `Common`.
 
 ## 1. Client setup
 
@@ -59,6 +59,7 @@ Console.WriteLine(second.Message);
 For long-running prompts, `StartChatAsync` dispatches the work and returns immediately (HTTP `202 Accepted`) with a `ChatAsyncResponse` carrying the identifiers you need to poll. Poll `GetConversationHistoryAsync` until an `assistant` message appears.
 
 ```csharp
+using System.Linq;
 using XRCopilotLab.Client;
 using XRCopilotLab.Core.Models;
 
@@ -94,7 +95,7 @@ Console.WriteLine(reply?.content ?? "Timed out waiting for a response.");
 
 ## 3. Upload a file to a topic and check indexing status
 
-Upload a document into a topic, then poll the owning profile's indexing status. `UploadFileAsync` takes a `Stream`, the topic identifiers, the target file name, and a `FileScope`. Indexing runs server-side after upload, so poll `GetIndexingStatusAsync` until it reports completion.
+Upload a document into a topic, then poll the owning profile's indexing status. `UploadFileAsync` takes a `Stream`, the topic identifiers, the target file name, and a `FileScope`. Indexing runs server-side after upload, so check the current indexing status with `GetIndexingStatusAsync`.
 
 ```csharp
 using XRCopilotLab.Client;
@@ -125,6 +126,8 @@ if (profile is not null)
 ## 4. Run an orchestrator and read the result/events
 
 `ExecuteAndWaitAsync` is the high-level helper: it starts the orchestration, streams its SSE events, invokes your `interactionHandler` whenever the workflow pauses for user input, and returns the final `OrchestrationResult`. Pre-allocating the `ExecutionId` lets the stream attach before any early events are emitted.
+
+> The .NET SDK maps each interaction onto a typed `UserInteractionRequest`; read its `RequestId` to echo back into the response. (The JS and Python SDKs expose the same identifier as `interactionId` / `interaction_id` respectively.)
 
 ```csharp
 using XRCopilotLab.Client;

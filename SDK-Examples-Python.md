@@ -4,6 +4,8 @@
 
 The Python SDK is **async-only**: every method is `async def` and `XRCopilotLabClient` is an async context manager built on `httpx`. Operations are grouped under five service objects: `client.topics`, `client.profiles`, `client.agents`, `client.orchestrators`, `client.common`. Construct models with snake_case keyword arguments; they serialise to the camelCase wire shape automatically.
 
+Replace the placeholder identifiers (`<YOUR_API_KEY>`, `company-id`, `topic-id`, `agent-id`, `endpoint-id`, `profile-id`, `orchestrator-id`) with your own values.
+
 ## 1. Client setup
 
 Open the client inside an `async with` block so its connection pool is closed cleanly on exit. The API version defaults to the current production version.
@@ -82,8 +84,8 @@ async def main() -> None:
         )
         accepted = await client.agents.start_chat(prompt)
 
-        history = None
-        while not history or not any(m.role == "assistant" for m in history.messages):
+        # Poll history until the assistant replies (up to ~4 minutes).
+        for _ in range(120):
             await asyncio.sleep(2)
             history = await client.agents.get_conversation_history(
                 company_id=accepted.company_id,
@@ -92,8 +94,12 @@ async def main() -> None:
                 conversation_id=accepted.conversation_id,
                 messages=2,
             )
-
-        print("Agent replied:", history.messages[-1].content)
+            messages = history.messages if history else None
+            if messages and any(m.role == "assistant" for m in messages):
+                print("Agent replied:", messages[-1].content)
+                break
+        else:
+            print("Timed out waiting for a response.")
 
 
 asyncio.run(main())
@@ -101,7 +107,7 @@ asyncio.run(main())
 
 ## 3. Upload a file to a topic and check indexing status
 
-`client.topics.upload_file` accepts a filesystem path, raw bytes, or a binary file-like object, plus the topic identifiers, target file name, and a `FileScope` (`PROFILE` or `AGENT`). Indexing runs server-side after upload — fetch the owning profile, then poll `client.profiles.get_indexing_status`, which takes the `Profile` object.
+`client.topics.upload_file` accepts a filesystem path, raw bytes, or a binary file-like object, plus the topic identifiers, target file name, and a `FileScope` (`PROFILE` or `AGENT`). `upload_file` returns `True` on success and raises `XRCopilotApiError` on failure. Indexing runs server-side after upload — fetch the owning profile, then check the current indexing status with `client.profiles.get_indexing_status`, which takes the `Profile` object.
 
 ```python
 import asyncio
@@ -112,14 +118,14 @@ from xrcopilotlab.enums import FileScope
 async def main() -> None:
     async with XRCopilotLabClient(api_key="<YOUR_API_KEY>") as client:
         with open("document.pdf", "rb") as f:
-            await client.topics.upload_file(
+            uploaded = await client.topics.upload_file(
                 f,
                 company_id="company-id",
                 topic_id="topic-id",
                 file_name="document.pdf",
                 scope=FileScope.PROFILE,   # PROFILE = 0, AGENT = 1
             )
-        print("Upload accepted.")
+        print("Upload accepted." if uploaded else "Upload failed.")
 
         # get_indexing_status takes the Profile object, not raw ids.
         profile = await client.profiles.get_profile(
@@ -138,6 +144,8 @@ asyncio.run(main())
 ## 4. Run an orchestrator and read the result/events
 
 `client.orchestrators.execute_and_wait` starts the orchestration, subscribes to its SSE event stream, calls `interaction_handler` whenever the workflow pauses for user input, and returns the final `OrchestrationResult`. `progress_handler` fires for every event.
+
+> The handler receives a typed `UserInteractionRequest`; read `req.interaction_id` to echo back into the response. (The .NET and JS SDKs expose the same identifier as `RequestId` / `interactionId` respectively.)
 
 ```python
 import asyncio
@@ -186,6 +194,7 @@ from xrcopilotlab import (
     XRCopilotLabClient,
     XRCopilotApiError,
     XRCopilotAuthError,
+    XRCopilotValidationError,
     XRCopilotError,
 )
 from xrcopilotlab.models import UserPrompt
@@ -207,6 +216,8 @@ async def main() -> None:
             print(f"Auth failed (HTTP {exc.status_code}): {exc.message}")
         except XRCopilotApiError as exc:
             print(f"API error (HTTP {exc.status_code}): {exc.message}")
+        except XRCopilotValidationError as exc:
+            print(f"Validation failed: {exc.issues}")
         except XRCopilotError as exc:
             print(f"SDK error: {exc}")
 
