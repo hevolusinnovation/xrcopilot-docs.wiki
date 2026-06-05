@@ -14,6 +14,8 @@ XRCopilot is Hevolus Innovation's multi-tenant AI agent platform. Users can buil
 
 **A2A Protocol** — Agents and orchestrators can be published as Agent-to-Agent (A2A) endpoints, enabling interoperability with external A2A-capable clients.
 
+**Microsoft Agent 365** — XRCopilot agents can be surfaced inside Microsoft 365 and Teams through the Agent 365 Bridge integration, letting users chat with them directly from Teams.
+
 **MCP Integrations** — Agents can be connected to Model Context Protocol (MCP) servers to extend their tool and data access.
 
 **Chat & XR Experiences** — Agents and orchestrators can be consumed through the web app's chat interface — including a debug mode to inspect each step of the backend pipeline — or through Extended Reality endpoints (3D Avatar, 3D Model, Human Avatar) via the integration with Hevolus' XR platform **H-Verse**. See the [[User-Manuals]] for the end-user experience.
@@ -32,6 +34,7 @@ XRCopilot is Hevolus Innovation's multi-tenant AI agent platform. Users can buil
 | [[SDK-Examples-DotNet]] · [[SDK-Examples-JavaScript]] · [[SDK-Examples-Python]] | Implementation examples |
 | [[Webhooks-Agent-Tasks]] · [[Webhooks-Connections-Action-Steps]] | Webhook integration |
 | [[Integration-Templates]] | Ready-made integration templates |
+| [[Microsoft-Agent-365]] | Using XRCopilot agents in Microsoft 365 / Teams |
 | [[Administrator-Guide]] | Platform administration |
 | [[User-Manuals]] | End-user manuals |
 | [[Changelog]] | Release history |
