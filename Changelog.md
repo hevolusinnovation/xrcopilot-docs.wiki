@@ -154,7 +154,6 @@ All notable changes to the XRCopilot platform.
 ### Improvements
 - **Agent Tasks inbox — bulk operations** — The Agent Task notification inbox now supports bulk operations to handle large volumes faster: Select All / Deselect All, mark multiple notifications as read in one operation, and localized button text (IT/EN).
 - **Custom email domain for notifications** — Agent Task email notifications now use a custom domain instead of the Azure-managed domain, improving deliverability and rate limits. Includes SPF, DKIM, and DMARC configuration on the custom domain, significantly higher rate limits, and a per-environment configurable sender.
-- *(One Improvement entry, "Full Control Plane v2 localization", was an internal localization-keys task with no customer-facing surface — omitted; logged in the discrepancies file.)*
 
 ### Bug Fixes
 - **Quota double-count on approvals** — Fixed a bug where the daily quota was incremented twice for executions requiring pre-execution approval (once on the first attempt and again after approval). The quota is now skipped for executions re-queued after approval.
