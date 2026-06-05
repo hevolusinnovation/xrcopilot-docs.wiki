@@ -109,6 +109,8 @@ npm install xrcopilotlab.client.public.js
 ```
 
 ```javascript
+const XRCopilotLabClient = require('xrcopilotlab.client.public.js');
+
 const client = new XRCopilotLabClient("<YOUR_API_KEY>");
 
 const prompt = {
