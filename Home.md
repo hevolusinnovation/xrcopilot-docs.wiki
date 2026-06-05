@@ -1,6 +1,6 @@
 # XRCopilot Platform
 
-XRCopilot is Hevolus Innovation's multi-tenant AI agent platform. Users can build, configure and integrate AI agents and multi-agent workflow orchestrators over their own knowledge base, and consume them via REST API or official SDKs.
+XRCopilot is Hevolus Innovation's multi-tenant AI agent platform. Users can build, configure and integrate AI agents and multi-agent workflow orchestrators over their own knowledge base, and consume them through the web app's chat interface, through immersive Extended Reality experiences (3D Avatar, 3D Model and Human Avatar, powered by Hevolus' XR platform **H-Verse**), or programmatically via REST API and official SDKs.
 
 ## Capabilities
 
@@ -15,6 +15,8 @@ XRCopilot is Hevolus Innovation's multi-tenant AI agent platform. Users can buil
 **A2A Protocol** — Agents and orchestrators can be published as Agent-to-Agent (A2A) endpoints, enabling interoperability with external A2A-capable clients.
 
 **MCP Integrations** — Agents can be connected to Model Context Protocol (MCP) servers to extend their tool and data access.
+
+**Chat & XR Experiences** — Agents and orchestrators can be consumed through the web app's chat interface — including a debug mode to inspect each step of the backend pipeline — or through Extended Reality endpoints (3D Avatar, 3D Model, Human Avatar) via the integration with Hevolus' XR platform **H-Verse**. See the [[User-Manuals]] for the end-user experience.
 
 **Real-Time Updates** — Long-running operations (skill execution, file indexing, knowledge-graph and orchestration updates) report progress and results in real time via SignalR.
 
