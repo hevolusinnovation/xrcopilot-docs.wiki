@@ -1,6 +1,6 @@
 # Administrator Guide
 
-A single reference for tenant administrators to configure all integration features of XRCopilot: **Agent Tasks**, **Connections**, **Action steps** in orchestrators, and **MCP servers**.
+A single reference for tenant administrators to configure all integration features of XRCopilot: **Agent Tasks**, **Connections**, **Action steps** and **Human Approval steps** in orchestrators, and **MCP servers**.
 
 This guide focuses on **what** each feature does, **what to put in each field**, and **how to make sensible choices** during setup. For deeper, example-driven references see the [[Webhooks-Agent-Tasks]], [[Webhooks-Connections-Action-Steps]], and [[Integration-Templates]] pages.
 
@@ -14,10 +14,11 @@ New to the platform? Start with [[Getting-Started]] for authentication and your 
 2. [Agent Tasks](#agent-tasks)
 3. [Connections](#connections)
 4. [Orchestrator Action Steps](#orchestrator-action-steps)
-5. [MCP Servers](#mcp-servers)
-6. [Common Choices & Recommendations](#common-choices--recommendations)
-7. [Troubleshooting](#troubleshooting)
-8. [Related Documents](#related-documents)
+5. [Human Approval Steps](#human-approval-steps)
+6. [MCP Servers](#mcp-servers)
+7. [Common Choices & Recommendations](#common-choices--recommendations)
+8. [Troubleshooting](#troubleshooting)
+9. [Related Documents](#related-documents)
 
 ---
 
@@ -262,6 +263,50 @@ lastActionError.timestamp
 ```
 
 You can add a **Condition** step right after the Action and branch on `{{lastActionError.code}}` — for example, sending an alert via email when the ticketing webhook fails, then terminating; or retrying via a different provider.
+
+---
+
+## Human Approval Steps
+
+### What is a Human Approval step
+
+A **Human Approval** step pauses a workflow at a specific point until a person approves or rejects the request. The step has **two outgoing branches** in the workflow editor — `approved` and `rejected` — and both must be connected before the orchestrator can be saved. When the decision arrives, the workflow resumes on the corresponding branch.
+
+The decision is also published into the orchestration context for downstream steps. With the default context variable name `approval`:
+
+| Variable | Value |
+|---|---|
+| `approval` | `approved`, `rejected`, or `expired` |
+| `approval_decided_by` | the decider (email address for email-link decisions, user id for portal decisions) |
+| `approval_rationale` | the optional rationale entered by the decider |
+| `approval_decided_at` | decision timestamp (UTC, ISO 8601) |
+
+### Configuring the step
+
+| Field | Notes |
+|---|---|
+| **Request title** | Subject of the approval email and header of the decision page. Supports `{{variables}}` from the workflow context. |
+| **Description (markdown)** | What is being approved — shown in the email and on the decision page. Supports `{{variables}}`. |
+| **Recipients** | One or more approver email addresses; each entry can also be a `{{variable}}` resolved at runtime. |
+| **Timeout (hours)** | 1–168, default **72**. When it expires the request is auto-rejected and the workflow continues on the `rejected` branch with outcome `expired`. |
+| **Context variable** | Base name for the published variables (default `approval`). |
+
+> If a `{{variable}}` used in the title, description or recipients does not exist in the context at runtime, it resolves to an empty string — double-check variable names against the upstream steps (the editor's variable picker lists them).
+
+### How approvers decide
+
+- **By email** — each recipient receives a personal, signed **Approve / Reject** link. The link opens a confirmation page that requires **no login** (it also works for approvers outside the tenant), and nothing is decided until the approver explicitly confirms — so email gateways that pre-open links cannot trigger a decision. An optional rationale can be entered before confirming.
+- **From the portal** — signed-in users find every pending request on the approvals page (`/approvals`), which lists both Agent Task and workflow approvals. A **notification bell** in the top bar shows a live counter of pending approvals.
+- The **first decision wins**: once a request is decided, the other links show "already decided".
+
+### Expiry, cancellation and audit
+
+- Expired requests are auto-rejected (outcome `expired`); cancelling a workflow execution invalidates its pending approval links.
+- Every request and decision is audited: requester, recipients, decider, channel (email or portal), rationale and timestamps.
+
+### Availability
+
+Human Approval steps appear in the step picker when the `OrchestratorActionStep` feature flag is enabled for the tenant — the same flag that controls Action steps.
 
 ---
 

@@ -6,7 +6,7 @@ XRCopilot is Hevolus Innovation's multi-tenant AI agent platform. Users can buil
 
 **Agents** — Configured with one or more skills, agents respond to chat requests through a skill-orchestration pipeline that selects and runs the appropriate skill(s) for each message.
 
-**Workflow Orchestrators** — Multi-agent workflows that coordinate several agents and steps to complete a higher-level task.
+**Workflow Orchestrators** — Multi-agent workflows that coordinate several agents and steps to complete a higher-level task, including human-in-the-loop approval steps that pause the workflow until a person approves or rejects — by email link (no login required) or from the portal's approvals page.
 
 **Knowledge & RAG** — Organize your content into topics and folders, upload files, and have them indexed so agents can ground their answers in your own knowledge base.
 
