@@ -8,6 +8,8 @@ XRCopilot is Hevolus Innovation's multi-tenant AI agent platform. Users can buil
 
 **Workflow Orchestrators** — Multi-agent workflows that coordinate several agents and steps to complete a higher-level task, including human-in-the-loop approval steps that pause the workflow until a person approves or rejects — by email link (no login required) or from the portal's approvals page.
 
+**Business Process Management (Processes)** — Model, run and monitor long-lived, *stateful* business processes following the **BPMN 2.0** standard, with a visual designer, human / AI-assisted / automated steps, gateways, role-based lanes, forms, live monitoring and performance dashboards. Available as a separately licensed module.
+
 **Knowledge & RAG** — Organize your content into topics and folders, upload files, and have them indexed so agents can ground their answers in your own knowledge base.
 
 **Agent Tasks** — Define automated agent tasks with input, policy and output-action configuration, including scheduled (cron-based) execution.
