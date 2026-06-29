@@ -407,11 +407,11 @@ Process lanes use a dedicated **business role** entity (managed at `/business-ro
 |---|---|
 | **Start form** | Configure a form on the Start event; the operator fills it in and its fields become the initial **case data** |
 | **New instance (UI)** | From the monitoring page, pick a startable process, fill the start form, and start it |
-| **External webhook** | A process can expose an inbound webhook secured by a one-time **`X-Api-Key`**; the request payload becomes the initial case data. Create / regenerate the key / delete it from the process detail — the key is shown only once |
+| **External webhook** | A process can expose an inbound webhook (reachable through the public API gateway) secured by a one-time **`X-Api-Key`**; the request payload becomes the initial case data. Create / regenerate the key / delete it from the process detail — the key is shown only once. See [[Webhooks-Agent-Tasks]]. |
 
 **Per-process start permissions** are configured via business roles: administrators can always start; if no role is configured the `process-operator` decides; otherwise role membership applies. (The external webhook bypasses this check.)
 
-> The external start webhook is **not** exposed through the public API gateway at this time — keep this in mind when planning external integrations.
+> The external start webhook **is reachable through the public API gateway**: `POST https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/hooks/process/{hookId}`, with the same two-header authentication as Agent Task webhooks (`Ocp-Apim-Subscription-Key` + `X-Api-Key`). See [[Webhooks-Agent-Tasks]] → *Starting a Process via Webhook* for the full HTTP reference.
 
 ### Monitoring and operational interventions
 

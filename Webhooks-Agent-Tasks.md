@@ -1,6 +1,6 @@
 # Agent Tasks — Webhook Integration Guide
 
-This page describes how external systems can invoke XRCopilot AI agents via webhooks and receive execution results through outbound delivery.
+This page describes how external systems can invoke XRCopilot AI agents via webhooks and receive execution results through outbound delivery. The same inbound pattern can also **start a Business Process instance** — see [Starting a Process via Webhook](#starting-a-process-via-webhook).
 
 For step-by-step low-code recipes (Power Automate, SharePoint, Logic Apps) see [[Integration-Templates]]. For invoking external HTTP endpoints **from inside** an orchestrator workflow, see [[Webhooks-Connections-Action-Steps]].
 
@@ -12,6 +12,7 @@ For step-by-step low-code recipes (Power Automate, SharePoint, Logic Apps) see [
 - [Base URL and Environments](#base-url-and-environments)
 - [Quick Start](#quick-start)
 - [Inbound Webhook (Trigger)](#inbound-webhook-trigger)
+- [Starting a Process via Webhook](#starting-a-process-via-webhook)
 - [Outbound Webhook (Delivery)](#outbound-webhook-delivery)
 - [Execution Lifecycle](#execution-lifecycle)
 - [Error Handling](#error-handling)
@@ -234,6 +235,74 @@ The webhook supports an optional **batch accumulation window**. When `batchWindo
 | `batchWindowSeconds = 60` | Events are accumulated for 60 seconds, then executed as a batch |
 
 Batching is useful when your system sends multiple related events in rapid succession and you want to process them together.
+
+---
+
+## Starting a Process via Webhook
+
+Besides triggering Agent Tasks, an inbound webhook can **start a Business Process instance** (see [[Administrator-Guide]] → *Business Process Management*). The pattern mirrors the Agent Task trigger above: an external system sends an HTTP POST to a per-process hook URL, and the request body becomes the process **case data**.
+
+### Endpoint
+
+```http
+POST {base-url}/hooks/process/{hookId}
+```
+
+**Full URL example (production):**
+```
+https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/hooks/process/wh_proc_a1b2c3d4e5f6
+```
+
+| Parameter | Location | Description |
+|-----------|----------|-------------|
+| `hookId` | URL path | Per-process webhook identifier (format: `wh_proc_` + alphanumeric), returned when you enable the webhook on the process |
+
+### Authentication
+
+Identical to the Agent Task trigger — two headers:
+
+| Header | Description |
+|--------|-------------|
+| `Ocp-Apim-Subscription-Key` | APIM subscription key — provided by your XRCopilot administrator |
+| `X-Api-Key` | Per-process webhook key — shown **once** when you create or regenerate it on the process. Stored as a SHA-256 hash; it cannot be retrieved later. |
+
+An optional IP whitelist can be configured on the webhook.
+
+### Request
+
+The body must be a **JSON object** (or empty). Its properties become the **initial case data** of the new instance, available to start forms and gateway conditions.
+
+```bash
+curl -X POST "https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/hooks/process/wh_proc_a1b2c3d4e5f6" \
+  -H "Ocp-Apim-Subscription-Key: <YOUR_API_KEY>" \
+  -H "X-Api-Key: <YOUR_WEBHOOK_API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{"orderId": "ORD-12345", "priority": "high"}'
+```
+
+### Response
+
+On success the endpoint returns **`202 Accepted`** with the new instance id:
+
+```json
+{ "accepted": true, "instanceId": "3f2b1c4d-..." }
+```
+
+| Status | Meaning |
+|--------|---------|
+| `202` | Accepted — a new process instance was started |
+| `400` | Body is not a valid JSON object |
+| `401` | Missing or invalid `X-Api-Key` |
+| `403` | Webhook disabled, or client IP not in the whitelist |
+| `404` | Unknown `hookId` |
+| `409` | The process has no published version |
+
+### Notes
+
+- The webhook is managed per process (create / regenerate key / delete) from the process detail — the key is shown only once.
+- Starting via webhook **bypasses** the per-process start-permission roles: the API key itself is the authorization.
+- The target process must have a **published version**, otherwise the call returns `409`.
+- The started instance behaves like any other and appears in instance monitoring — see [[Administrator-Guide]].
 
 ---
 
