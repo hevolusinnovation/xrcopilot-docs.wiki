@@ -2,6 +2,18 @@
 
 All notable changes to the XRCopilot platform.
 
+## v3.0.1 — July 2026
+
+### New Features
+- **QR link "Legacy" mode for older devices** — Each QR link for an agent endpoint with a 3D avatar or model (**3D Model**, **3D Avatar**, **Human Avatar**) can now be marked as **Legacy**, so the generated link targets the legacy chat host for compatibility with older devices. The toggle lives in the endpoint's **QR Details** section and is off by default, leaving existing links unchanged.
+- **Marketing case-study skills** — A new family of **Marketing case-study** skills assignable to agents — eight atomic skills plus a coordinating orchestrator — for producing marketing case studies. It also adds knowledge support for their assets: `.html` files can be set as an agent **template**, and `.otf` fonts are accepted as **Reference** assets consumed by the `marketing-render` skill.
+- **Odoo ERP MCP integration** — Added an **Odoo ERP** MCP server to the default MCP servers, so agents can draw on Odoo business data — customer and supplier records, sales orders, invoices, products and inventory — directly in conversations. Authenticated with a dedicated `X-API-Key`.
+
+### Bug Fixes
+- **Mobile video chat input** — Fixed the positioning of the chat input for video agents on mobile devices, with separate desktop and mobile layouts and better handling of word wrapping, container sizing and safe areas.
+
+---
+
 ## v3.0.0 — June 2026
 
 > **Major release.** This version introduces **Business Process Management (Processes)** — a whole new subsystem for modeling and running long-lived, stateful **BPMN 2.0** business processes alongside the existing chat, orchestration and agent tasks. BPM is available as a **separately licensed module**.
