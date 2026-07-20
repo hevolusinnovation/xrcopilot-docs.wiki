@@ -982,6 +982,8 @@ POST /agents/{companyId}/{topicId}/{agentId}/{endpointId}/chat
 | `parameters` | object | No | Override agent parameters |
 | `presets` | array | No | Available presets for the conversation |
 | `signalRConnectionId` | string | No | SignalR connection for real-time updates |
+| `userId` | string | No | End user this request is on behalf of (v3.0.2); partitions per-user history and scopes opted-in MCP data |
+| `mcpContext` | object | No | Non-secret string key/value pairs forwarded to opted-in MCP servers as `X-User-Context-<key>` headers (v3.0.2) |
 
 **Parameters Override Object:**
 ```json
@@ -1786,9 +1788,13 @@ The `voiceData` field contains base64-encoded audio data (WAV format).
     "enableGroundednessDetection": "boolean"
   },
   "signalRConnectionId": "string",
-  "enableLogs": "boolean"
+  "enableLogs": "boolean",
+  "userId": "string",
+  "mcpContext": { "key": "value" }
 }
 ```
+
+`userId` *(optional, v3.0.2)* — the end user this request is on behalf of; partitions per-user history and, when an MCP server opts in, scopes its data to that user. `mcpContext` *(optional, v3.0.2)* — a map of non-secret string key/value pairs forwarded to opted-in MCP servers as `X-User-Context-<key>` headers.
 
 ### AssistantResponse (Chat Response)
 

@@ -16,10 +16,11 @@ New to the platform? Start with [[Getting-Started]] for authentication and your 
 4. [Orchestrator Action Steps](#orchestrator-action-steps)
 5. [Human Approval Steps](#human-approval-steps)
 6. [MCP Servers](#mcp-servers)
-7. [Business Process Management (Processes)](#business-process-management-processes)
-8. [Common Choices & Recommendations](#common-choices--recommendations)
-9. [Troubleshooting](#troubleshooting)
-10. [Related Documents](#related-documents)
+7. [Embedded Chat — Authenticated Identity](#embedded-chat--authenticated-identity)
+8. [Business Process Management (Processes)](#business-process-management-processes)
+9. [Common Choices & Recommendations](#common-choices--recommendations)
+10. [Troubleshooting](#troubleshooting)
+11. [Related Documents](#related-documents)
 
 ---
 
@@ -352,6 +353,62 @@ An agent can be configured to *require* a tool call (forced tool use) or to use 
 ### MCP health check
 
 The MCP list page shows a health-check button next to each server. Click it to send a diagnostic request through the configured tool surface. If your MCP requires OAuth and the access token has expired, the health check triggers the refresh flow automatically.
+
+### Forwarding user context
+
+The MCP editor has a **Forward user context** toggle (off by default). When enabled, the identity and context of the current chat user are sent to that MCP server as sanitized `X-User-Context-<key>` headers, so its tools can return **only the data that user is allowed to see** (for example, a CRM lookup scoped to the signed-in customer).
+
+- The context comes from the chat request's `McpContext` and — for an [authenticated embed](#embedded-chat--authenticated-identity) — always includes the verified user id under the `user-id` key, plus any claims you mapped.
+- These headers never override the server's own authentication: they use a reserved prefix and are sanitized (no control characters, capped length and count).
+- The MCP server keeps authenticating to the backend system with its own **per-tenant** credential — the forwarded header identifies the *user*, not the *service*.
+- Leave it off unless the target MCP server is explicitly designed to read `X-User-Context-*` headers, to avoid sending user hints to servers that don't need them.
+
+---
+
+## Embedded Chat — Authenticated Identity
+
+By default, an embedded (iframe) chat is **anonymous** — the agent doesn't know who the visitor is. Enable **authenticated embed** when the agent must act on behalf of the specific user signed in on the host site — most importantly, to let an MCP-backed tool (e.g. a CRM) return only that user's data.
+
+The design is identity-provider-agnostic: XRCopilot never talks to the host site's identity provider. The host site's backend asserts who the user is; XRCopilot verifies that assertion server-side and only then trusts it as the chat `UserId`. Configure it per endpoint in the agent detail page, card **User identity verification (embed)**.
+
+### Verification modes
+
+| Mode | How it works | Effort for the host site |
+|------|--------------|--------------------------|
+| **Server-to-server exchange** | The host backend calls XRCopilot with an **embed API key** and receives a **single-use, short-lived session token** to place on the iframe URL (`?embedSession=…`). | Lowest — one HTTPS call, no cryptography |
+| **Signed token — shared secret (HS256)** | The host backend signs a short-lived JWT with a **shared secret** registered on the endpoint; passes it to the iframe (`?embedToken=…`). | Low |
+| **Signed token — public key (RS256)** | The host backend signs a JWT with its **private key**; only the **public key** is registered here. | Medium |
+| **None** | Declared, unverified context only (personalization). | — |
+
+Verification is **fail-closed**: if a token or session is present but invalid or expired, the chat is blocked rather than silently downgraded to anonymous.
+
+### Configuration fields
+
+In the **User identity verification (embed)** card:
+
+| Field | Applies to | What to put |
+|-------|-----------|-------------|
+| **Verification mode** | all | One of the modes above |
+| **Shared secret / PEM public key** | signed-token modes | The HMAC secret (HS256) or the PEM public key (RS256). Encrypted at rest; never shown again — leave blank on edit to keep the stored value |
+| **UserId claim** | signed-token | JWT claim holding the user id (default `sub`) |
+| **Context claims (CSV)** | signed-token | Extra claims to forward as context, e.g. `email,department` |
+| **Expected issuer / audience** | signed-token | Validated when set; audience defaults to the endpoint id |
+| **Clock skew (s)** | signed-token | Tolerance for `exp`/`nbf` (default 120) |
+| **Session lifetime (s)** | server-to-server | TTL of a minted session token (default 300) |
+| **Generate / rotate embed API key** | server-to-server | Produces the key shown **once** — copy it immediately; it is stored only as a hash |
+| **Require identity** | all verified modes | Block anonymous chat on this endpoint |
+| **Configuration active** | all | Master on/off for the configuration |
+
+The host site places the resulting session or token on the iframe `src` (its backend renders it after the user signs in).
+
+### How the identity reaches a CRM (MCP)
+
+1. The user signs in on the host site; its backend obtains a session token (or signs a JWT) for that user.
+2. The iframe presents it; XRCopilot verifies it and stamps the verified `UserId` and context on the chat.
+3. On the CRM's MCP server, turn on [**Forward user context**](#forwarding-user-context). The verified identity is sent as `X-User-Context-*` headers.
+4. The MCP server filters CRM data by that user, using its own service credential for the CRM connection.
+
+Agree with the customer which value keys the CRM to the user (usually the email, or a stable internal id mapped via **Context claims**).
 
 ---
 

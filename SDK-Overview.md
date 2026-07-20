@@ -540,8 +540,12 @@ public class UserPrompt
     public string SignalRConnectionId { get; set; }
     public bool? EnableLogs { get; set; }
     public ReasoningMode? ReasoningModeOverride { get; set; }  // New in 2.2.1 — overrides Agent.ReasoningMode for this request (Fast=0, Deep=1)
+    public string UserId { get; set; }                         // Optional (v3.0.2) — end user this request is on behalf of
+    public Dictionary<string, string> McpContext { get; set; } // Optional (v3.0.2) — non-secret context forwarded to opted-in MCP servers
 }
 ```
+
+> **`UserId` / `McpContext` (v3.0.2).** Set `UserId` when your application knows the authenticated end user; it partitions per-user conversation history and, when the target MCP server opts in, scopes that server's data to the user. `McpContext` is an optional map of non-secret key/value pairs forwarded to opted-in MCP servers as `X-User-Context-<key>` headers (e.g. `{ "email": "user@example.com" }`).
 
 > **Note:** If `ConversationId` is not provided, the SDK automatically generates a new GUID. To continue an existing conversation, reuse the `ConversationId` from the previous response.
 

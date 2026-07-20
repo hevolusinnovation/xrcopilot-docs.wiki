@@ -2,6 +2,21 @@
 
 All notable changes to the XRCopilot platform.
 
+## v3.0.2 — July 2026
+
+### New Features
+- **Authenticated embed — verified user identity in the iframe chat** — The embedded (iframe) chat can now identify the user already signed in on the host site, so the agent acts on their behalf — most importantly, letting an MCP-backed tool (e.g. a CRM) return only that user's data. The design is identity-provider-agnostic: the host site's backend asserts who the user is and XRCopilot verifies it server-side (fail-closed) before trusting it as the chat `UserId`. Configured per endpoint, with three modes:
+  - `Server-to-server exchange` — the host backend mints a single-use, short-lived session token with an embed API key and puts it on the iframe URL.
+  - `Signed token (HS256)` — the host signs a short-lived JWT with a shared secret registered on the endpoint.
+  - `Signed token (RS256)` — the host signs with its private key; only the public key is registered.
+- **Forward user context to MCP servers** — A per-MCP opt-in (`ForwardUserContext`) forwards the chat user's verified identity and context to that MCP server as sanitized `X-User-Context-*` headers, so its tools can scope results to the current user. The MCP server keeps authenticating to the backend system with its own per-tenant credential — the header identifies the user, not the service.
+- **Self-service embed identity configuration** — A new **User identity verification (embed)** panel in the endpoint editor lets endpoint owners choose the verification mode, register the secret or public key, generate the embed API key (shown once), and manage issuer/audience/claims and session lifetime. Secrets are encrypted at rest.
+
+### Improvements
+- **Public SDKs — `userId` and `mcpContext` on the chat request** — The .NET, JavaScript and Python SDKs expose two new optional chat-request fields: `userId` (the end user the request is on behalf of) and `mcpContext` (non-secret key/value context forwarded to opted-in MCP servers).
+
+---
+
 ## v3.0.1 — July 2026
 
 ### New Features
