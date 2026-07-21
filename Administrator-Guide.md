@@ -458,6 +458,8 @@ A definition is **versioned**: saving overwrites the single working draft, and a
 
 Process lanes use a dedicated **business role** entity (managed at `/business-roles`), separate from XRCopilot's platform RBAC roles. A human activity assigned to a business role becomes visible to all of that role's members. Create roles and manage their members (add/remove from the picker) on the page.
 
+A human activity can also be **assigned to a specific user chosen by the process itself**, instead of relying only on a business role. An upstream human task captures a user through a **user-picker** form field, and a downstream human activity is configured (in the designer's properties panel) to be assigned to the user held in that variable — so, for example, a manager can decide in-flow who executes the next step. The nominated person then finds the task directly in their **My Tasks** (exclusive assignment); if the variable is empty at run time, the activity falls back to its business-role lane as a pool. This works for human and AI-assisted activities (an automated activity has no assignee).
+
 ### Starting process instances
 
 | Method | How it works |
