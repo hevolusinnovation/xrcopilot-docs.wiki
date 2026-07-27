@@ -199,6 +199,7 @@ Add an Action step from the step picker in the orchestrator editor.
 |----------|--------|---------------------|
 | **Email** | Send Email | No — uses the platform sender |
 | **HTTP Webhook** | HTTP Request | Optional — use a Connection for reusable endpoints, or an inline URL for one-off calls |
+| **JavaScript** | Run Script | No — runs a sandboxed script over context data |
 
 Future providers will appear in the same picker once added; the configuration UI adapts automatically to each provider's input fields.
 
@@ -233,6 +234,53 @@ When a Connection is selected, the call is sent to `Connection.baseUrl + path`. 
 | **ignoreSslErrors** | Per-call override of the Connection-level TLS-bypass flag |
 
 Every outbound webhook automatically carries the same correlation headers used by Agent Task webhooks (`X-XRCopilot-ExecutionId`, `X-XRCopilot-TaskId`, `X-XRCopilot-Attempt`, `X-Idempotency-Key`).
+
+### Configuring a JavaScript action
+
+Runs a short **deterministic script** to transform data during the workflow — handy when a calculation, filter, aggregation or validation is faster and more reliable written as code than delegated to an AI agent. The script runs in a **closed sandbox**: no Internet, no filesystem, no external libraries — only computation over the data you provide.
+
+**The script.** In the **Script (JavaScript)** field, write the body of a function that reads a global `input` object and ends with `return <a JSON value>`. Example:
+
+```javascript
+return { doubled: Number(input.n) * 2 };
+```
+
+The returned value is exposed to later steps through the same **Output mapping** described below (e.g. map `doubled` → `result`).
+
+**Feeding data in (input bindings).** The **input** grid maps context variables into the script's `input` object. Each row: a *key* (the name the script reads, e.g. `input.n`) and a *value* (`{{variable}}` or a literal). Leave the step's generic *Input mapping* empty — for this provider the data path is the `input` grid.
+
+**Processing uploaded files.** If the conversation has uploaded files and the step has **Use context files** enabled, the script receives them already parsed in **`input.files`** (an array). Each entry has `name`, `ext`, `mimeType`, `size`, `kind` (`"table"`, `"text"` or `"binary"`) and:
+
+- `kind: "table"` (Excel `.xlsx`/`.xls`, `.csv`, `.tsv`) → `sheets`, an object with **one entry per sheet name**, each `{ headers, rows }` where `rows` are objects keyed by header;
+- `kind: "text"` (`.txt`/`.md`/`.xml`/`.html`/`.json`) → `text` (raw string; for JSON use `JSON.parse(file.text)`);
+- `kind: "binary"` or a file over the limits → metadata only (`tooLarge: true`), no content.
+
+Notes: an Excel exposes **all** its sheets (pick by name, e.g. `file.sheets["Sales"]`); **Excel** cells keep their types while **CSV** cells are always strings (use `Number(...)`); a file over the size/row limits appears with `tooLarge: true` without failing the step.
+
+```javascript
+// Sum the "Amount" column of the first Excel's first sheet
+const f = input.files.find(x => x.ext === "xlsx");
+let total = 0;
+for (const r of f.sheets["Sheet1"].rows) total += Number(r.Amount);
+return { total: total };
+```
+
+**Testing.** The **Run** button executes the script against a sample input you provide, using the same engine as the runtime, and shows the output/errors — validate before saving.
+
+**Limits.** The platform enforces fixed limits on script size, output size, memory, CPU/time, and on context files (number, size, rows/cells). A script that exceeds CPU/time/memory is interrupted and the step fails; a file over its limits is passed as metadata only. Script errors are deterministic and are not retried.
+
+### Collecting a file mid-orchestration
+
+`input.files` is populated from the files attached to the **conversation**. Besides files the user attaches before the chat starts, you can **collect a file in the middle of a workflow** — for example ask for an Excel, then process it with a JavaScript step.
+
+To offer the upload, add a step that **pauses and invites the file**, and turn on its **Allow file upload** toggle:
+
+- a **User question** step — enable *Allow file upload* in its panel; or
+- an **Agent** step that pauses to ask the user for clarification — enable *Allow file upload* in its panel.
+
+When the orchestration pauses on such a step, the chat shows the attach (paperclip) icon so the user can upload; on any other pause the paperclip stays hidden. The uploaded file then reaches every downstream step that has **Use context files** enabled — for example the JavaScript step that reads `input.files`.
+
+> The paperclip is gated on this toggle **only in orchestrator chats**; single-agent chats always allow attachments. If the paperclip is greyed out while the bot is asking for a file, the pausing step doesn't have *Allow file upload* enabled.
 
 ### Sending data to the next step (Output mapping)
 

@@ -1,6 +1,6 @@
-# Connections & Action Step — Webhook Provider Configuration Guide
+# Connections & Action Steps — Provider Configuration Guide
 
-This page describes how to configure per-tenant **Connections** and how to invoke external HTTP endpoints from an orchestrator workflow using the **Action step** (`webhook/request` provider).
+This page describes how to configure per-tenant **Connections** and how an orchestrator workflow uses the **Action step** to invoke an external HTTP endpoint (`webhook/request`) or run a sandboxed script (`javascript/run`).
 
 For triggering an Agent Task *from* an external system (and receiving results back), see [[Webhooks-Agent-Tasks]]. For low-code recipes, see [[Integration-Templates]].
 
@@ -12,6 +12,7 @@ For triggering an Agent Task *from* an external system (and receiving results ba
 - [Quick Start](#quick-start)
 - [Connections](#connections)
 - [Action Step — Webhook Provider](#action-step--webhook-provider)
+- [Action Step — JavaScript Provider](#action-step--javascript-provider)
 - [Execution Flow](#execution-flow)
 - [Standard Headers & Idempotency](#standard-headers--idempotency)
 - [Retry Policy](#retry-policy)
@@ -31,8 +32,9 @@ The **Action step** lets an orchestrator workflow invoke external systems (HTTP 
 |----------|--------|------------|----------|
 | `email` | `send` | None | Send an email via Azure Communication Services |
 | `webhook` | `request` | Optional | Invoke any HTTP endpoint, with templated body + structured auth |
+| `javascript` | `run` | None | Run a sandboxed deterministic script over context data (including uploaded files) |
 
-This guide focuses on the **webhook** provider and the **Connection** entity that backs it.
+This guide covers the **Connection** entity, the **webhook** provider (in depth) and the **JavaScript** provider.
 
 A **Connection** is a per-tenant, reusable configuration holder for a remote endpoint:
 - `baseUrl` + default headers + structured auth + (optionally) an encrypted secret
@@ -293,6 +295,100 @@ Action step '<name>' OutputMapping path '<path>' did not match — context varia
 ```
 
 > **Tip:** to expose the HTTP status of a call to downstream `Condition` / `Switch` steps, map `statusCode → someVariable` explicitly. (The `lastActionError` object — see [Retry Policy](#retry-policy) — does **not** carry a `statusCode` field, so capture it via OutputMapping when you need to branch on the numeric status.)
+
+---
+
+## Action Step — JavaScript Provider
+
+### Provider Capabilities
+
+The `connectionRequirement` is `None` for the `javascript`/`run` action — it needs no Connection; it computes over the data you pass in.
+
+```json
+{
+  "providerId": "javascript",
+  "displayName": "JavaScript",
+  "iconName": "code",
+  "capabilities": {
+    "supportsSecrets": false,
+    "supportsTesting": true
+  },
+  "connectionRequirement": "None"
+}
+```
+
+The provider has one action: `run`. The script executes in a **closed sandbox** (QuickJS compiled to WebAssembly): no network, no filesystem, no external packages — only deterministic computation over the supplied data.
+
+### Script Contract
+
+The script is the body of a function that reads a global `input` object and ends with `return <a JSON value>`:
+
+```javascript
+return { doubled: Number(input.n) * 2 };
+```
+
+The returned value becomes the action output and is exposed to later steps via the step's **OutputMapping** (e.g. map `doubled → result`). **Code and data stay separate**: variables are never string-interpolated into the source — they arrive only as structured data on `input`.
+
+### Input Schema
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `code` | string | The script body (reads `input`, returns a JSON value). Capped at 64 KB. |
+| `input` | object | Named bindings mapped from context variables — each entry is `<name>`: `{{variable}}` or a literal, read in-script as `input.<name>`. |
+
+The `input` object is populated from an explicit name-binding grid in the editor; the step's generic Input mapping is not used by this provider.
+
+### Context Files (`input.files`)
+
+When the step has **Use context files** enabled and the conversation carries uploaded files, the server pre-parses them and injects `input.files` — an array of:
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `name` | string | File name |
+| `ext` | string | Lowercase extension, no dot (e.g. `xlsx`) |
+| `mimeType` | string \| null | Content type when known |
+| `size` | integer | Size in bytes |
+| `kind` | string | `"table"`, `"text"` or `"binary"` |
+| `sheets` | object | `kind: "table"` only — one entry per sheet name, each `{ headers, rows }` where `rows` are objects keyed by header |
+| `text` | string | `kind: "text"` only — raw file text (use `JSON.parse` for JSON) |
+| `tooLarge` | boolean | `true` when the file exceeded a limit and was passed as metadata only |
+
+Format mapping: Excel (`.xlsx`/`.xls`) and CSV/TSV → `kind: "table"`; `.txt`/`.md`/`.xml`/`.html`/`.json` → `kind: "text"`; anything else → `kind: "binary"`. Excel cells keep their native types (numbers, booleans, ISO dates); CSV cells are always strings. File data is resolved at runtime, isolated per tenant, and never persisted in the workflow state.
+
+### Output & Testing
+
+The action output is the script's returned JSON value; pull its fields apart with **OutputMapping** like any other action. The editor's **Run** button executes the script against a sample `input` you provide, using the same engine as the runtime, and shows the output or error.
+
+### Limits
+
+| Limit | Value |
+|-------|-------|
+| Script source | 64 KB |
+| Memory | 128 MB |
+| Wall-clock | 5 s |
+| Output | 1 MB |
+| Files per step | 20 |
+| Total file bytes | 8 MB |
+| Bytes per file | 10 MB |
+| Rows per file | 50,000 |
+| Cells per file | 1,000,000 |
+
+A script that exceeds memory/CPU/time is interrupted and the step fails; a file over its limits is passed with `tooLarge: true` (the step does not fail). Script errors are **deterministic** and are **not retried**.
+
+### Worked Example — count rows per group in an Excel
+
+```javascript
+// input.files[0] is an .xlsx with an "Orders" sheet; count rows per Customer
+const wb = input.files.find(f => f.ext === "xlsx");
+const counts = {};
+for (const r of wb.sheets["Orders"].rows) {
+  const k = String(r.Customer ?? "(blank)");
+  counts[k] = (counts[k] || 0) + 1;
+}
+return { perCustomer: counts, total: wb.sheets["Orders"].rows.length };
+```
+
+Map `perCustomer → perCustomer` and `total → total` in OutputMapping, then reference `{{total}}` in a later Send Message step. To collect the file mid-workflow, pause on a **User question** or **Agent** step with **Allow file upload** enabled (see [[Administrator-Guide]]).
 
 ---
 
@@ -565,6 +661,7 @@ Without a Connection there's no centralized auth — credentials must be embedde
 | Version | Date | Changes |
 |---------|------|---------|
 | 1.0 | 2026-05-25 | Initial release — Connection entity, webhook provider (GET/POST/PUT/PATCH/DELETE), templated body, structured auth (none/bearer/basic/header), OutputMapping with dot-paths, SSRF guard, automatic idempotency key, retry with exponential backoff, per-Connection and per-step `ignoreSslErrors` overrides. |
+| 1.1 | 2026-07 | Added the **JavaScript** provider (`javascript/run`): sandboxed deterministic script over context data, `input.files` for uploaded Excel/CSV/JSON/text, in-editor **Run**, fixed limits. |
 
 ---
 

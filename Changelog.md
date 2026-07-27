@@ -2,6 +2,23 @@
 
 All notable changes to the XRCopilot platform.
 
+## v3.0.3 — July 2026
+
+### New Features
+- **JavaScript action provider for orchestrator steps** — The orchestrator **Action** step gains a **JavaScript** provider that runs a short **deterministic script** during a workflow to transform data in code, instead of delegating a fast, precise, repeatable transformation to an AI agent. The script reads an `input` object (fed from context variables via explicit name bindings) and `return`s a JSON value, mapped to context for later steps through the existing **Output mapping**. It runs in a **closed sandbox** (QuickJS compiled to WebAssembly): no network, no filesystem, no external packages — only computation over the data you provide. Fixed platform limits (memory, CPU/time, source and output size) protect service stability, and script errors are deterministic and not retried. An in-panel editor with a **Run** button tests the script on sample input before saving.
+- **Process context files (Excel, CSV, JSON, text) from a script** — A JavaScript action script can process files uploaded to the conversation, exposed already parsed in an `input.files` array so the script works on rows and columns without decoding binary formats. Excel (`.xlsx`/`.xls`) and CSV/TSV appear as sheets with headers and row objects; text (`.txt`/`.md`/`.xml`/`.html`/`.json`) as a raw string (use `JSON.parse` for JSON); other formats as metadata only. A workbook exposes all its sheets by name. Fixed limits cap file count, size and rows/cells; a file over the limits is passed as metadata with a `tooLarge` flag instead of failing the step. File data is resolved at runtime and isolated per company.
+- **Attach a file during a workflow pause** — A step that pauses for the user can now invite a **file upload** via an **Allow file upload** toggle: the existing **User question** step and, new in this release, an **Agent** step that pauses for clarification. When the workflow pauses on such a step the chat shows the attach control, so a downstream step with context files enabled (e.g. a JavaScript script) can process the file — for example, ask for an Excel and then analyze it.
+
+### Improvements
+- **Script editor usability** — The JavaScript editor in the Action panel stays readable in light and dark themes and can be opened in a near-fullscreen window for longer scripts.
+- **Localized orchestrator step editor** — All labels, help texts, placeholders and messages in the orchestrator step editor are now localized (English/Italian).
+
+### Bug Fixes
+- **File upload in orchestrator chats** — Uploading a file in an orchestrator chat no longer fails with an "agent not found" error; the attachment is accepted for a valid orchestrator of your tenant.
+- **Message shown between two questions** — When an orchestrator shows a message (a **Send message** step) between two questions to the user, that message now appears in workflow order before the next question instead of being skipped.
+
+---
+
 ## v3.0.2 — July 2026
 
 ### New Features
