@@ -355,6 +355,14 @@ When the step has **Use context files** enabled and the conversation carries upl
 
 Format mapping: Excel (`.xlsx`/`.xls`) and CSV/TSV → `kind: "table"`; `.txt`/`.md`/`.xml`/`.html`/`.json` → `kind: "text"`; anything else → `kind: "binary"`. Excel cells keep their native types (numbers, booleans, ISO dates); CSV cells are always strings. File data is resolved at runtime, isolated per tenant, and never persisted in the workflow state.
 
+### Authoring Assistance
+
+The step editor can generate the script for you. While the `code` field is empty the monospace editor is replaced by a call-to-action (**Generate the script with AI** / *Write it manually*); a dedicated button in the editor's title bar opens the same assistant regardless of whether code is present.
+
+The assistant is a chat agent whose knowledge base holds the Action-step documentation, so its answers about `input`, `input.files`, `return` and the limits reflect this page rather than generic JavaScript knowledge. When it opens it is briefed with the step's context — the upstream context variables available, the `input` bindings already mapped and the current script — so the interview covers only what it cannot infer. Besides the code it advises on the surrounding configuration: bindings to create, **OutputMapping** rows to add, whether the step needs context files.
+
+The finished script arrives behind a **Use this code** button that writes the `code` field exactly as manual editing would, asking for confirmation when code is already present; asking for a revision refreshes it. The assistant only writes into the editor — it never saves the step and never executes the script.
+
 ### Output & Testing
 
 The action output is the script's returned JSON value; pull its fields apart with **OutputMapping** like any other action. The editor's **Run** button executes the script against a sample `input` you provide, using the same engine as the runtime, and shows the output or error.
@@ -662,6 +670,7 @@ Without a Connection there's no centralized auth — credentials must be embedde
 |---------|------|---------|
 | 1.0 | 2026-05-25 | Initial release — Connection entity, webhook provider (GET/POST/PUT/PATCH/DELETE), templated body, structured auth (none/bearer/basic/header), OutputMapping with dot-paths, SSRF guard, automatic idempotency key, retry with exponential backoff, per-Connection and per-step `ignoreSslErrors` overrides. |
 | 1.1 | 2026-07 | Added the **JavaScript** provider (`javascript/run`): sandboxed deterministic script over context data, `input.files` for uploaded Excel/CSV/JSON/text, in-editor **Run**, fixed limits. |
+| 1.2 | 2026-07 | Documented the in-editor **authoring assistant** that writes an action script from a short interview, briefed with the step's context, and hands it over through **Use this code**. |
 
 ---
 

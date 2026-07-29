@@ -239,6 +239,8 @@ Every outbound webhook automatically carries the same correlation headers used b
 
 Runs a short **deterministic script** to transform data during the workflow — handy when a calculation, filter, aggregation or validation is faster and more reliable written as code than delegated to an AI agent. The script runs in a **closed sandbox**: no Internet, no filesystem, no external libraries — only computation over the data you provide.
 
+**Let the assistant write it.** You do not have to start from a blank field. While the script is empty the editor offers **Generate the script with AI**; a dedicated button next to the editor opens the same assistant at any time, including when code is already there. The assistant asks a few questions about what the step must produce and then delivers the finished script behind a **Use this code** button that drops it into the step (it asks before replacing existing code). It starts from the step's context — the upstream variables available, the input bindings already configured and the current script are handed to it when it opens — and it also advises on the configuration around the code: which bindings to create, which **Output mapping** rows to add, whether the step needs **Use context files**. Everything below still applies: review what it wrote, and use **Run** before saving.
+
 **The script.** In the **Script (JavaScript)** field, write the body of a function that reads a global `input` object and ends with `return <a JSON value>`. Example:
 
 ```javascript
