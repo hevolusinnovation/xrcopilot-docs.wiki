@@ -14,7 +14,7 @@ XRCopilot is Hevolus Innovation's multi-tenant AI agent platform. Users can buil
 
 **Agent Tasks** — Define automated agent tasks with input, policy and output-action configuration, including scheduled (cron-based) execution.
 
-**A2A Protocol** — Agents and orchestrators can be published as Agent-to-Agent (A2A) endpoints, enabling interoperability with external A2A-capable clients.
+**A2A Protocol** — Interoperability with the Agent-to-Agent (A2A) protocol in both directions: agents and orchestrators can be published as A2A endpoints for external A2A-capable clients to consume, and an agent can call external A2A agents as tools of its own during a conversation.
 
 **Microsoft Agent 365** — XRCopilot agents can be surfaced inside Microsoft 365 and Teams through the Agent 365 Bridge integration, letting users chat with them directly from Teams.
 

@@ -1,6 +1,6 @@
 # Administrator Guide
 
-A single reference for tenant administrators to configure XRCopilot: the integration features — **Agent Tasks**, **Connections**, **Action steps** and **Human Approval steps** in orchestrators, and **MCP servers** — and the **Business Process Management (Processes)** module.
+A single reference for tenant administrators to configure XRCopilot: the integration features — **Agent Tasks**, **Connections**, **Action steps** and **Human Approval steps** in orchestrators, **MCP servers** and **external A2A agents** — and the **Business Process Management (Processes)** module.
 
 This guide focuses on **what** each feature does, **what to put in each field**, and **how to make sensible choices** during setup. For deeper, example-driven references see the [[Webhooks-Agent-Tasks]], [[Webhooks-Connections-Action-Steps]], and [[Integration-Templates]] pages.
 
@@ -16,11 +16,12 @@ New to the platform? Start with [[Getting-Started]] for authentication and your 
 4. [Orchestrator Action Steps](#orchestrator-action-steps)
 5. [Human Approval Steps](#human-approval-steps)
 6. [MCP Servers](#mcp-servers)
-7. [Embedded Chat — Authenticated Identity](#embedded-chat--authenticated-identity)
-8. [Business Process Management (Processes)](#business-process-management-processes)
-9. [Common Choices & Recommendations](#common-choices--recommendations)
-10. [Troubleshooting](#troubleshooting)
-11. [Related Documents](#related-documents)
+7. [Agent-to-Agent (A2A) Interoperability](#agent-to-agent-a2a-interoperability)
+8. [Embedded Chat — Authenticated Identity](#embedded-chat--authenticated-identity)
+9. [Business Process Management (Processes)](#business-process-management-processes)
+10. [Common Choices & Recommendations](#common-choices--recommendations)
+11. [Troubleshooting](#troubleshooting)
+12. [Related Documents](#related-documents)
 
 ---
 
@@ -241,6 +242,8 @@ Runs a short **deterministic script** to transform data during the workflow — 
 
 **Let the assistant write it.** You do not have to start from a blank field. While the script is empty the editor offers **Generate the script with AI**; a dedicated button next to the editor opens the same assistant at any time, including when code is already there. The assistant asks a few questions about what the step must produce and then delivers the finished script behind a **Use this code** button that drops it into the step (it asks before replacing existing code). It starts from the step's context — the upstream variables available, the input bindings already configured and the current script are handed to it when it opens — and it also advises on the configuration around the code: which bindings to create, which **Output mapping** rows to add, whether the step needs **Use context files**. Everything below still applies: review what it wrote, and use **Run** before saving.
 
+**The editor.** The script field is a code editor with syntax highlighting and line numbers, also available in a near-fullscreen window for longer scripts. You can **export** the current script as a `.js` file named after the step, and **import** an existing `.js` file into it — oversized or non-text files are rejected.
+
 **The script.** In the **Script (JavaScript)** field, write the body of a function that reads a global `input` object and ends with `return <a JSON value>`. Example:
 
 ```javascript
@@ -356,6 +359,8 @@ The decision is also published into the orchestration context for downstream ste
 - Expired requests are auto-rejected (outcome `expired`); cancelling a workflow execution invalidates its pending approval links.
 - Every request and decision is audited: requester, recipients, decider, channel (email or portal), rationale and timestamps.
 
+> **Unattended runs.** A workflow started with nobody connected — a scheduled or webhook-triggered Agent Task — **fails the approval step immediately**, with a clear message, instead of waiting for a decision that cannot arrive. Keep approval steps out of fully automated flows, or start those flows from a context where an approver is present.
+
 ### Availability
 
 Human Approval steps appear in the step picker when the `OrchestratorActionStep` feature flag is enabled for the tenant — the same flag that controls Action steps.
@@ -408,10 +413,52 @@ The MCP list page shows a health-check button next to each server. Click it to s
 
 The MCP editor has a **Forward user context** toggle (off by default). When enabled, the identity and context of the current chat user are sent to that MCP server as sanitized `X-User-Context-<key>` headers, so its tools can return **only the data that user is allowed to see** (for example, a CRM lookup scoped to the signed-in customer).
 
-- The context comes from the chat request's `McpContext` and — for an [authenticated embed](#embedded-chat--authenticated-identity) — always includes the verified user id under the `user-id` key, plus any claims you mapped.
+- The context comes from the chat request's `McpContext`. For an [authenticated embed](#embedded-chat--authenticated-identity) it always includes the verified user id under the `user-id` key, plus any claims you mapped.
+- For a **user signed in to the platform** with Microsoft Entra ID, the chat forwards `user-id` and `email` automatically — the same keys, so an MCP server built for the embedded case works unchanged. When both are present, the signed-in user's verified identity takes precedence over one declared from outside.
 - These headers never override the server's own authentication: they use a reserved prefix and are sanitized (no control characters, capped length and count).
 - The MCP server keeps authenticating to the backend system with its own **per-tenant** credential — the forwarded header identifies the *user*, not the *service*.
 - Leave it off unless the target MCP server is explicitly designed to read `X-User-Context-*` headers, to avoid sending user hints to servers that don't need them.
+
+---
+
+## Agent-to-Agent (A2A) Interoperability
+
+XRCopilot speaks the **Agent-to-Agent (A2A)** protocol in both directions:
+
+- **Inbound** — your agents and orchestrators are published as A2A endpoints that external A2A-capable clients (Microsoft Copilot Studio, for example) can discover and invoke.
+- **Outbound** — your agents can call **external A2A agents** as tools of their own during a conversation.
+
+### Publishing an agent — the per-agent key
+
+Publishing an agent over A2A issues a **key dedicated to that agent**, in the same action that creates the publication. Callers send it in the `X-XRCopilot-A2A-Key` request header, and the agent card declares the scheme — a client reading the card configures itself.
+
+- The key is shown **once**, at issue time. Only its hash is kept, so it cannot be displayed again: copy it before closing the dialog.
+- **Regenerate key** issues a new one and invalidates the previous one immediately — the integration using the old key stops working until it is updated.
+- The published-agents grid flags the agents with **no key issued**: those cannot be called. Agents published before this release start in that state, so regenerate a key to make them callable again.
+- One key per published agent — revoking one integration leaves the others untouched.
+
+### Registering an external agent
+
+External agents are registered once per tenant under the **External Agents** entry of the admin menu (`/a2a-external-agents`), next to MCP servers.
+
+| Field | What to put |
+|-------|-------------|
+| **Agent URL** | The agent URL as published by the remote platform — the agent card is discovered automatically from it. |
+| **Name** / **Description** | Pre-filled from the card; the description stays editable. |
+| **Authentication** | `No Authentication`, `API key (custom header)`, `Bearer token (static)` or `OAuth 2.0 client credentials`. |
+| **Timeout (seconds)** | How long to wait for the external agent's answer, polling of a long-running task included. Default 120. |
+
+**Verify** fetches the card and shows the agent's name, description and declared skills before you save; **Refresh card** re-reads it later, after the remote agent changes. Credentials are stored encrypted and are never shown again.
+
+> **Write a real description.** The description — the one in the registry, or the skills declared in the card — is the only thing your agent reads to decide whether to delegate a question. An external agent registered with neither is still exposed as a tool, but the model has no reason to ever pick it. Say *when* the external agent should be used, not just what it is.
+
+### Assigning external agents to an agent
+
+From the agent's knowledge configuration, choose the external agents that agent may delegate to — the same way you assign files, profiles and MCP servers. The **External Agents** tab of the agent detail page lists what is connected and lets you remove single entries or all of them.
+
+Each connected agent becomes one tool your agent may call. It works in chat, in Agent Tasks and in orchestrator steps. If the external agent needs information it is missing, its question surfaces in the conversation and the answer resumes the same remote task rather than starting a new one.
+
+> **What leaves your tenant.** Your agent decides at runtime what to send to a registered external endpoint, and what comes back is third-party content. Register only endpoints you trust: as with an MCP server, adding one is an administrative decision at tenant level.
 
 ---
 
