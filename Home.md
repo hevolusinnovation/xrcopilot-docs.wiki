@@ -8,7 +8,7 @@ XRCopilot is Hevolus Innovation's multi-tenant AI agent platform. Users can buil
 
 **Workflow Orchestrators** — Multi-agent workflows that coordinate several agents and steps to complete a higher-level task, including human-in-the-loop approval steps that pause the workflow until a person approves or rejects — by email link (no login required) or from the portal's approvals page.
 
-**Business Process Management (Processes)** — Model, run and monitor long-lived, *stateful* business processes following the **BPMN 2.0** standard, with a visual designer, human / AI-assisted / automated steps, gateways, role-based lanes, forms, live monitoring and performance dashboards. Available as a separately licensed module.
+**Business Process Management (Processes)** — Model, run and monitor long-lived, *stateful* business processes following the **BPMN 2.0** standard, with a visual designer, human / AI-assisted / automated steps, gateways, role-based lanes, forms, live monitoring and performance dashboards. Available as a separately licensed module. See [[Business-Process-Management]].
 
 **Knowledge & RAG** — Organize your content into topics and folders, upload files, and have them indexed so agents can ground their answers in your own knowledge base.
 
@@ -18,7 +18,11 @@ XRCopilot is Hevolus Innovation's multi-tenant AI agent platform. Users can buil
 
 **Microsoft Agent 365** — XRCopilot agents can be surfaced inside Microsoft 365 and Teams through the Agent 365 Bridge integration, letting users chat with them directly from Teams.
 
-**MCP Integrations** — Agents can be connected to Model Context Protocol (MCP) servers to extend their tool and data access.
+**MCP Integrations** — Agents can be connected to Model Context Protocol (MCP) servers to extend their tool and data access. An MCP server can also be **created from a description**, with no code to write or host: see [[MCP-Builder]].
+
+**App Builder** — Build a web application that uses XRCopilot by describing it in words: an assistant writes the code while a live preview updates beside the conversation, and the project can be exported as a ready-to-publish package. Available in preview, enabled per organization. See [[App-Builder]]. *Powered by Claude*.
+
+**Developer keys** — Read-only credentials that let an external code editor read your organization's configuration — agents, topics, orchestrations, embeddable endpoints and the SDK documentation — through the XRCopilot MCP server. See [[Administrator-Guide]] → *Developer keys*.
 
 **Chat & XR Experiences** — Agents and orchestrators can be consumed through the web app's chat interface — including a debug mode to inspect each step of the backend pipeline — or through Extended Reality endpoints (3D Avatar, 3D Model, Human Avatar) via the integration with Hevolus' XR platform **H-Verse**. See the [[User-Manuals]] for the end-user experience.
 
@@ -37,6 +41,9 @@ XRCopilot is Hevolus Innovation's multi-tenant AI agent platform. Users can buil
 | [[Webhooks-Agent-Tasks]] · [[Webhooks-Connections-Action-Steps]] | Webhook integration |
 | [[Integration-Templates]] | Ready-made integration templates |
 | [[Microsoft-Agent-365]] | Using XRCopilot agents in Microsoft 365 / Teams |
+| [[MCP-Builder]] | Create an MCP server by describing it, with no code |
+| [[App-Builder]] | Build a web app on XRCopilot by describing it |
+| [[Business-Process-Management]] | Model, run and monitor BPMN 2.0 processes |
 | [[Administrator-Guide]] | Platform administration |
 | [[User-Manuals]] | End-user manuals |
 | [[Changelog]] | Release history |

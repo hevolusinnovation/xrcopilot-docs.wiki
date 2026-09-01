@@ -1,6 +1,6 @@
 # Administrator Guide
 
-A single reference for tenant administrators to configure XRCopilot: the integration features — **Agent Tasks**, **Connections**, **Action steps** and **Human Approval steps** in orchestrators, **MCP servers** and **external A2A agents** — and the **Business Process Management (Processes)** module.
+A single reference for tenant administrators to configure XRCopilot: the integration features — **Agent Tasks**, **Connections**, **Action steps** and **Human Approval steps** in orchestrators, **MCP servers** and **external A2A agents**. The no-code builders and the process module have their own pages: [[MCP-Builder]], [[App-Builder]] and [[Business-Process-Management]].
 
 This guide focuses on **what** each feature does, **what to put in each field**, and **how to make sensible choices** during setup. For deeper, example-driven references see the [[Webhooks-Agent-Tasks]], [[Webhooks-Connections-Action-Steps]], and [[Integration-Templates]] pages.
 
@@ -18,7 +18,7 @@ New to the platform? Start with [[Getting-Started]] for authentication and your 
 6. [MCP Servers](#mcp-servers)
 7. [Agent-to-Agent (A2A) Interoperability](#agent-to-agent-a2a-interoperability)
 8. [Embedded Chat — Authenticated Identity](#embedded-chat--authenticated-identity)
-9. [Business Process Management (Processes)](#business-process-management-processes)
+9. [Developer keys](#developer-keys)
 10. [Common Choices & Recommendations](#common-choices--recommendations)
 11. [Troubleshooting](#troubleshooting)
 12. [Related Documents](#related-documents)
@@ -509,90 +509,60 @@ Agree with the customer which value keys the CRM to the user (usually the email,
 
 ---
 
-## Business Process Management (Processes)
+## Developer keys
 
-### What is the Processes module
+### What they are for
 
-**Business Process Management (BPM)** lets your organization model, run and monitor **long-lived business processes** following the **BPMN 2.0** standard. Unlike orchestrators (short-lived, agent-to-agent workflows) and Agent Tasks (single executions), a **process** is a *stateful* entity that can run for hours or days, alternating automated (AI) steps with human steps, waiting for approvals or external input, and branching on conditions.
+**Developer keys** issue credentials with which an **external code editor** reads your
+organization's configuration through the "XRCopilot" MCP server: agents, topics, orchestrations,
+embeddable endpoints and the SDK documentation. They exist for people who develop outside the
+platform and want their tool to know the real context — the actual agent names and ids, the topics
+that exist, the endpoints available — instead of being told about them.
 
-BPM is delivered as a **separately licensed module**. Until the license is enabled for your tenant, the **Processes** menu group is hidden — even for administrators. Contact Hevolus to enable it.
+A developer key is **read-only**. It cannot create, change or delete anything: it answers questions
+about the configuration and nothing else. The server exposes nine tools, all of them reads:
 
-### Access and roles
-
-Once the license is active, access within the Processes group is role-based:
-
-| Capability | Where it lives | Who can use it |
-|---|---|---|
-| **My Tasks** — the personal worklist of assigned work items | `/my-tasks` | Any valid user in the tenant |
-| **Processes** — list, design and publish processes | `/processes` (designer at `/processes/designer`) | `process-manager` |
-| **Process Categories** — the process/task taxonomy | `/process-categories` | `process-manager` |
-| **Business Roles** — organizational roles used by process lanes | `/business-roles` | `process-manager` |
-| **Process Performance** — planned-vs-actual dashboards | `/process-performance` | `process-manager` |
-| **Process Instances** — live monitoring and interventions | `/process-instances` | `process-operator` |
-
-> A user's roles are resolved **server-side** — the worklist only shows the work items for the roles a user actually holds.
-
-### Designing a process
-
-Open a process and use the visual **designer** to build the BPMN 2.0 diagram; the properties panel configures each node.
-
-| Element | What to configure |
+| Tool | Answers |
 |---|---|
-| **Human activity** | The **business role** (lane) it's assigned to, and an optional **form** to fill in |
-| **AI-assisted activity** | The AI pre-fills the step, then a person reviews and confirms |
-| **Automated activity** | The **Agent Task** the engine runs without human intervention |
-| **Exclusive / parallel gateways** | Exclusive = one branch chosen by condition; parallel = fork into multiple branches |
-| **Lanes** | Mapped to **business roles** (see below) |
-| **Start / End events, sub-processes** | Process entry/exit and reusable sub-flows |
+| `list_agents` · `get_agent` | The agents of the organization and the detail of one |
+| `list_topics` · `get_topic` | The topics and the detail of one |
+| `list_orchestrators` · `get_orchestrator` | The orchestrators and the detail of one |
+| `list_public_endpoints` | The endpoints that can be embedded or called from outside |
+| `get_openapi` · `search_docs` | The public API definition and the SDK documentation |
 
-**Forms** are defined at design time with a reusable **form builder**: text, long text, number, yes/no, date, dropdown and user-picker fields, with an on-demand preview. Dropdown options can be a static list **or** pulled **dynamically from an External Datasource** (SQL or REST, configured in the admin **External Datasources** page) via a field-options target that maps two result columns to value and label.
+There is no tool for conversations and none for knowledge-base content: a developer key cannot read
+either.
 
-**Gateway conditions** — on an **exclusive** gateway, each outgoing flow can carry a condition (**variable**, **operator** — equals / not equals / greater / less / ≥ / ≤ / exists — and **value**), with one branch optionally marked as the **default (else)**. The engine evaluates them and routes the token to the matching branch; the condition is shown as a label on the arrow.
+### Issuing a key
 
-A definition is **versioned**: saving overwrites the single working draft, and a new published version is created only when you publish.
+From the **Developer keys** page, create a key and give it a name you will recognize later. The key
+is shown **once**, at creation: from that moment only its fingerprint is stored, so it cannot be
+shown again. If it is lost, revoke it and issue another.
 
-### Business roles
+The same page shows the two values to configure in the editor:
 
-Process lanes use a dedicated **business role** entity (managed at `/business-roles`), separate from XRCopilot's platform RBAC roles. A human activity assigned to a business role becomes visible to all of that role's members. Create roles and manage their members (add/remove from the picker) on the page.
+- the **address of the MCP server** to connect to;
+- the **name of the header** the key travels in.
 
-A human activity can also be **assigned to a specific user chosen by the process itself**, instead of relying only on a business role. An upstream human task captures a user through a **user-picker** form field, and a downstream human activity is configured (in the designer's properties panel) to be assigned to the user held in that variable — so, for example, a manager can decide in-flow who executes the next step. The nominated person then finds the task directly in their **My Tasks** (exclusive assignment); if the variable is empty at run time, the activity falls back to its business-role lane as a pool. This works for human and AI-assisted activities (an automated activity has no assignee).
+Both come from the platform, so read them from the page rather than writing them down from
+elsewhere.
 
-### Starting process instances
+### Revoking
 
-| Method | How it works |
-|---|---|
-| **Start form** | Configure a form on the Start event; the operator fills it in and its fields become the initial **case data** |
-| **New instance (UI)** | From the monitoring page, pick a startable process, fill the start form, and start it |
-| **External webhook** | A process can expose an inbound webhook (reachable through the public API gateway) secured by a one-time **`X-Api-Key`**; the request payload becomes the initial case data. Create / regenerate the key / delete it from the process detail — the key is shown only once. See [[Webhooks-Agent-Tasks]]. |
+Revoke a key at any time from the same page. Revocation takes effect immediately: whoever is using
+that key loses access on the next call, with no grace period.
 
-**Per-process start permissions** are configured via business roles: administrators can always start; if no role is configured the `process-operator` decides; otherwise role membership applies. (The external webhook bypasses this check.)
+Every key records **who created it and when**, which is what makes it possible to tell keys apart
+when one has to go.
 
-> The external start webhook **is reachable through the public API gateway**: `POST https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/hooks/process/{hookId}`, with the same two-header authentication as Agent Task webhooks (`Ocp-Apim-Subscription-Key` + `X-Api-Key`). See [[Webhooks-Agent-Tasks]] → *Starting a Process via Webhook* for the full HTTP reference.
+### What to tell your developers
 
-### Monitoring and operational interventions
-
-The **Process Instances** page (`/process-instances`, role `process-operator`) shows:
-
-- a **live diagram** with active nodes highlighted, updated in real time;
-- a full event **timeline** for each instance;
-- **audited interventions** — cancel, retry an activity, edit the case data, reassign a work item — each recorded with who, when and what.
-
-### Performance and lead time
-
-The **Process Performance** dashboards (`/process-performance`, role `process-manager`) compare each activity's **planned** duration (configured on the activity) with its **actual** duration, distinguishing:
-
-- **execution time** — the actual work duration (for human tasks, optionally declared by the operator at closure);
-- **lead time** — from creation to closure.
-
-A configurable maximum **lead-time threshold** per activity triggers an **email alert** to the process **owners** (a process can have multiple owners) when an activity stalls. The dashboard offers a per-process view (execution, lead time, variance, **efficiency %**) and an aggregated view by process or category. The planned duration can be manually overridden (audited).
-
-### Categorization and governance
-
-Use **Process Categories** (`/process-categories`, role `process-manager`) to govern processes. Each process can carry a two-level category (**Family → Group**), one or more **owners**, a **criticality** level, a **data-sensitivity** level and free key→value **tags**; activities have a dedicated **task category**. A shared **default catalog** (Value / Governance / Enablement families plus groups) is provided as a read-only baseline that you can extend with your own groups. The process list shows a **Category** column and filter.
-
-### Availability
-
-The Processes module requires the dedicated BPM **license** on your tenant (the menu group is hidden without it). Within the module, `process-manager` covers design, governance and performance, `process-operator` covers instance monitoring, and **My Tasks** is available to every valid user.
+- The key identifies the **organization**, not the person: it reads the configuration of the tenant
+  it was issued for.
+- It is a credential. It belongs in the editor's own secret store or in an environment variable,
+  never in a repository.
+- It grants **no** write access and **no** access to conversations or knowledge-base content — only
+  to the configuration listed above.
 
 ---
 

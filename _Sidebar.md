@@ -18,6 +18,13 @@
 - [Integration Templates](Integration-Templates)
 - [Microsoft Agent 365](Microsoft-Agent-365)
 
+**No-code Builders**
+- [MCP Builder](MCP-Builder)
+- [App Builder](App-Builder)
+
+**Processes**
+- [Business Process Management](Business-Process-Management)
+
 **Administration**
 - [Administrator Guide](Administrator-Guide)
 
