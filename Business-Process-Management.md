@@ -32,13 +32,28 @@ Open a process and use the visual **designer** to build the BPMN 2.0 diagram; th
 | **Automated activity** | The **Agent Task** the engine runs without human intervention |
 | **Exclusive / parallel gateways** | Exclusive = one branch chosen by condition; parallel = fork into multiple branches |
 | **Lanes** | Mapped to **business roles** (see below) |
-| **Start / End events, sub-processes** | Process entry/exit and reusable sub-flows |
+| **Call Activity** | Another **published** process, run as a sub-process of this one (see *Connecting processes to each other*) |
+| **Start / End events** | Process entry and exit |
 
 **Forms** are defined at design time with a reusable **form builder**: text, long text, number, yes/no, date, dropdown and user-picker fields, with an on-demand preview. Dropdown options can be a static list **or** pulled **dynamically from an External Datasource** (SQL or REST, configured in the admin **External Datasources** page) via a field-options target that maps two result columns to value and label.
 
 **Gateway conditions** — on an **exclusive** gateway, each outgoing flow can carry a condition (**variable**, **operator** — equals / not equals / greater / less / ≥ / ≤ / exists — and **value**), with one branch optionally marked as the **default (else)**. The engine evaluates them and routes the token to the matching branch; the condition is shown as a label on the arrow.
 
 A definition is **versioned**: saving overwrites the single working draft, and a new published version is created only when you publish.
+
+## Connecting processes to each other
+
+A published process can be called as a **sub-process** by other processes, so a procedure shared by several flows is designed and maintained once. In the designer, add a task, change its type to **Call Activity**, and the properties panel asks for three things: the **called process**, an **input mapping** and an **output mapping**. When the flow reaches that step the sub-process starts, the calling process waits, and it resumes when the sub-process finishes.
+
+**Only published processes can be called**, and the step always runs the **latest published version, resolved when the sub-process starts** and then fixed for that run. Publishing a change to the sub-process therefore never alters executions already in flight — they finish on the version they began with.
+
+**The data exchange is declared explicitly.** Each mapping is a list of pairs: a variable of the sub-process fed from a variable of the calling process (input), and a variable of the calling process fed from a variable of the sub-process (output). Names can differ, so the sub-process keeps its own vocabulary. What is not declared does not pass — in neither direction — so a sub-process never sees case data it has no business seeing, and it cannot write back over variables the caller did not offer. An empty mapping passes nothing at all.
+
+**If the sub-process does not complete**, the calling process stops in error, naming the step and the reason. It is recoverable: **Retry** on that Call Activity starts a fresh sub-process and the flow continues. Conversely, **cancelling the calling process cancels the sub-processes still running underneath it**, so no orphan executions are left behind. Chains are limited to a maximum depth (five by default), so a configuration mistake cannot recurse indefinitely.
+
+Configurations that could not work are **rejected at publish time**, with the reason: a process calling itself, a chain of calls that closes into a loop (the offending path is reported), a called process that does not exist or was never published, and a mapping that is not a valid list of pairs.
+
+The link survives **export and re-import** of the diagram, mappings included, so a process tree can be moved between environments as a set of BPMN files.
 
 ## Business roles
 
@@ -65,6 +80,10 @@ The **Process Instances** page (`/process-instances`, role `process-operator`) s
 - a **live diagram** with active nodes highlighted, updated in real time;
 - a full event **timeline** for each instance;
 - **audited interventions** — cancel, retry an activity, edit the case data, reassign a work item — each recorded with who, when and what.
+
+Where a process calls another one, the two executions are **navigable in both directions**: the calling instance's timeline links to the sub-process instance it started, and the sub-process detail carries a link back to the instance that started it.
+
+The process filter and the process picker on this page both accept **typing to filter**, which helps once a tenant has many published processes.
 
 ## Performance and lead time
 
