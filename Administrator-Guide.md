@@ -468,6 +468,8 @@ By default, an embedded (iframe) chat is **anonymous** — the agent doesn't kno
 
 The design is identity-provider-agnostic: XRCopilot never talks to the host site's identity provider. The host site's backend asserts who the user is; XRCopilot verifies that assertion server-side and only then trusts it as the chat `UserId`. Configure it per endpoint in the agent detail page, card **User identity verification (embed)**.
 
+> This section is the **console reference**. For the integration guide to hand to the host site's development team — how to choose a mode and what their backend has to do on each page load, with examples — see [[Authenticated-Embed]].
+
 ### Verification modes
 
 | Mode | How it works | Effort for the host site |

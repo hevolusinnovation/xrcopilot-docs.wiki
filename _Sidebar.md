@@ -16,6 +16,7 @@
 - [Agent Task Webhooks](Webhooks-Agent-Tasks)
 - [Connections & Action Steps](Webhooks-Connections-Action-Steps)
 - [Integration Templates](Integration-Templates)
+- [Authenticated Embed](Authenticated-Embed)
 - [Microsoft Agent 365](Microsoft-Agent-365)
 
 **No-code Builders**
