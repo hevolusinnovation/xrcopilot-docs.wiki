@@ -11,17 +11,18 @@ New to the platform? Start with [[Getting-Started]] for authentication and your 
 ## Table of Contents
 
 1. [How XRCopilot Is Organized](#how-xrcopilot-is-organized)
-2. [Agent Tasks](#agent-tasks)
-3. [Connections](#connections)
-4. [Orchestrator Action Steps](#orchestrator-action-steps)
-5. [Human Approval Steps](#human-approval-steps)
-6. [MCP Servers](#mcp-servers)
-7. [Agent-to-Agent (A2A) Interoperability](#agent-to-agent-a2a-interoperability)
-8. [Embedded Chat — Authenticated Identity](#embedded-chat--authenticated-identity)
-9. [Developer keys](#developer-keys)
-10. [Common Choices & Recommendations](#common-choices--recommendations)
-11. [Troubleshooting](#troubleshooting)
-12. [Related Documents](#related-documents)
+2. [Choosing the model for an agent](#choosing-the-model-for-an-agent)
+3. [Agent Tasks](#agent-tasks)
+4. [Connections](#connections)
+5. [Orchestrator Action Steps](#orchestrator-action-steps)
+6. [Human Approval Steps](#human-approval-steps)
+7. [MCP Servers](#mcp-servers)
+8. [Agent-to-Agent (A2A) Interoperability](#agent-to-agent-a2a-interoperability)
+9. [Embedded Chat — Authenticated Identity](#embedded-chat--authenticated-identity)
+10. [Developer keys](#developer-keys)
+11. [Common Choices & Recommendations](#common-choices--recommendations)
+12. [Troubleshooting](#troubleshooting)
+13. [Related Documents](#related-documents)
 
 ---
 
@@ -37,6 +38,65 @@ XRCopilot gives a tenant administrator four building blocks to integrate with ex
 | **MCP server** | A "tool provider" that exposes external functions an AI agent can call during a conversation. | Admin menu → **MCP Servers** (`/mcp-server`) |
 
 All four are **per-tenant** — what you configure in your tenant is isolated from other tenants. (Some MCP servers may be pre-configured platform-wide and available to every tenant by default; you can override them per-tenant when needed.)
+
+---
+
+## Choosing the model for an agent
+
+### The model list
+
+Every agent endpoint carries a **model**, picked from a list the platform keeps. The list is the same for the whole platform, and each entry shows a description of what that model is for next to its name, so the choice can be made without leaving the page.
+
+Two families are available. The **GPT** family covers the default configuration: a newly created endpoint uses `gpt-5.4`. The **Claude** family was added in v3.2.0:
+
+| Model | Context | Use it for |
+|---|---|---|
+| `claude-opus-5` | 1M tokens | Long analyses, multi-step tool use, answers you do not want to revisit. The most expensive of the three. |
+| `claude-sonnet-5` | 1M tokens | Everyday conversation and tool workflows, with the same long context at a markedly lower cost. |
+| `claude-haiku-4-5` | 200K tokens | Classification, short answers and high volumes, where latency and cost per request matter. |
+
+A Claude model works everywhere the agent works, not only in chat: tools and MCP servers, skill selection and execution, deep analysis, attachments and images. Switching an agent from GPT to Claude needs no other change to its configuration.
+
+> **Cost varies by more than an order of magnitude between the tiers.** Choose by task rather than by capability: an agent that classifies short messages does not need the model an agent writing a long report does. The platform does not stop you from using the most capable model everywhere — it is simply the most expensive way to get the same answer.
+
+### What the model choice does not affect
+
+Some functions never run on the model chosen for the agent, and their behaviour does not change whichever model you pick:
+
+- **Document indexing** — the knowledge base is indexed with a dedicated embedding model. Anthropic does not offer that capability at all, so the shared configuration keeps serving it.
+- **Internal support functions** — recognizing what the user is asking, filtering knowledge sources, summarizing, expanding a query. These run on a small, fast model chosen for latency and cost.
+
+This is deliberate: the model you choose serves the **agent's answer**, which is what you tune it for.
+
+### Temperature
+
+**Temperature** stays available on the models that accept it. The most recent Claude models no longer do: on those the agent omits the parameter instead of failing, and the answer arrives anyway — the setting simply has no effect. `claude-haiku-4-5` still accepts it.
+
+If you have tuned temperature to make an agent more or less creative and want that control, check it against the model in use: the field is shown for every model, but only the models that accept it react to it.
+
+### Using your own Anthropic account
+
+An organization with its own contract with Anthropic can have **its agents' answers served by its own account**, with its own key and its own billing, instead of the platform's shared configuration.
+
+Configure it as an **AI endpoint of type Anthropic** for the organization, with:
+
+| Field | Value |
+|---|---|
+| **Endpoint URL** | The base address of the Anthropic API, without any path |
+| **API key** | The key issued by your Anthropic Console |
+| **Model** | The model to use when an agent does not specify one |
+
+From that moment the **main answer** of the organization's agents goes through that endpoint. Everything listed under *What the model choice does not affect* stays on the shared configuration, so document indexing and the internal support functions are unchanged.
+
+> **Note on secret storage**: as with MCP credentials, an endpoint's API key is stored in its original form (no encryption layer). Issue the key scoped to a single workspace in your Anthropic Console, so it can be rotated on its own and its usage stays visible separately from the rest of your account.
+
+Nothing forces the choice: without an endpoint of your own, the Claude models work on the platform's shared configuration, and the difference is who is billed.
+
+### When a model is no longer available
+
+`grok-4-fast-reasoning` and `DeepSeek-R1` have been **removed from the list**: their deployments are retired, and anyone picking them got an error. The removal is deliberately conservative — a model still referenced by an agent or orchestrator endpoint is left in place rather than deleted, because deleting it would take that endpoint out of the configuration.
+
+Agents already saved on one of those two models are **not** modified: the model is a free-text value, and rewriting it is the owner's decision rather than the platform's. The list simply stops offering them. If one of your agents stops answering after this release, check its model against the list.
 
 ---
 
@@ -404,6 +464,24 @@ The MCP server's authentication is configured separately from the basic fields a
 In the agent detail page, the **MCP servers** widget shows a multi-select picker. Choose one or more MCP servers — the agent will see their tools at runtime and can decide whether to call them.
 
 An agent can be configured to *require* a tool call (forced tool use) or to use tools opportunistically — those are agent-level settings in the agent editor.
+
+### Suggested prompt for agents
+
+Whoever configures an MCP server usually knows its tools better than whoever will later connect it to an agent: in which order they should be called, which parameters are easy to get wrong, what that system does not cover. An MCP server configuration carries an optional **suggested prompt for agents** field so that knowledge travels with the server instead of staying with the person who wrote it.
+
+The suggested prompt **never acts on its own**. When the server is connected to an agent and the field is filled in, a dialog offers three choices, and the decision stays with whoever connects, every time:
+
+| Choice | What happens |
+|---|---|
+| **Add** | The text is appended to the agent's own prompt, separated by a blank line |
+| **Replace** | The agent's prompt becomes the suggested one |
+| **Do not add** | The agent's prompt is left exactly as it is |
+
+The dialog appears in all three places where an MCP server is connected to an agent, one dialog per server when several are connected together.
+
+After *Add*, the text **is the agent's**: no marker is written around it, so it stays editable by hand and disconnecting the server does not remove it. That is a deliberate trade — a marker would allow automatic removal, at the price of cluttering a prompt the user then edits.
+
+Servers published from the [[MCP-Builder]] arrive with this field already written by the MCP Buddy, and every publish realigns it to what is in the builder.
 
 ### MCP health check
 

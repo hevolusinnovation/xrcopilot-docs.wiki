@@ -35,11 +35,71 @@ Open a process and use the visual **designer** to build the BPMN 2.0 diagram; th
 | **Call Activity** | Another **published** process, run as a sub-process of this one (see *Connecting processes to each other*) |
 | **Start / End events** | Process entry and exit |
 
-**Forms** are defined at design time with a reusable **form builder**: text, long text, number, yes/no, date, dropdown and user-picker fields, with an on-demand preview. Dropdown options can be a static list **or** pulled **dynamically from an External Datasource** (SQL or REST, configured in the admin **External Datasources** page) via a field-options target that maps two result columns to value and label.
+**Forms** are defined at design time with a reusable **form builder**, shared by the start form and by every human activity — field types, attachments and the editor itself are covered under *Task forms* below.
 
 **Gateway conditions** — on an **exclusive** gateway, each outgoing flow can carry a condition (**variable**, **operator** — equals / not equals / greater / less / ≥ / ≤ / exists — and **value**), with one branch optionally marked as the **default (else)**. The engine evaluates them and routes the token to the matching branch; the condition is shown as a label on the arrow.
 
 A definition is **versioned**: saving overwrites the single working draft, and a new published version is created only when you publish.
+
+## Creating a process with the Process Buddy
+
+A process can also be born from a **description in words**. The **Process Buddy** is a system assistant that interviews you — one question at a time — and at the end creates the process as a **draft**, with the diagram already drawn and ready to open in the designer. It is the way in for whoever knows the business process but not the BPMN notation.
+
+Start it from the **process list**, next to *Import*, or from the **designer of a new process** — from the toolbar, or from the invitation that appears on the still-empty canvas.
+
+The interview covers what an **executable** process needs, not only the drawing:
+
+| It asks about | So that |
+|---|---|
+| Roles involved | Lanes are mapped to your business roles |
+| Human steps, AI-assisted steps, automated steps | Each activity gets the right type and, where needed, its Agent Task |
+| Decision points and the conditions that govern them | Gateways come out with their conditions and a default branch |
+| Fields to fill in at start and at each human task | Forms exist from the first version |
+| Expected durations and category | Lead time and governance are set |
+
+**It works only with what already exists in your organization.** Before starting it reads your roles, agent tasks, categories and published processes, and works with those: it does not invent a role that is not there — it says so and suggests creating it first. If a reference is not recognized, the step is left unlinked and the draft flags it, exactly as happens when importing a file: complete it in the designer before publishing.
+
+**When something does not add up, the assistant notices, not you.** If the proposed process breaks a platform rule — a gateway with no default branch, an automated step with no Agent Task, a link to a step that does not exist — the error goes back to the assistant, which corrects it and proposes again. No technical message reaches you to read or copy.
+
+**The result is always a draft.** Publishing stays an explicit choice, after reviewing the drawing, as it is for imported processes. Starting the assistant from a new process you had already sketched asks before replacing the work in progress.
+
+If part of the interview matches a process you have already published, the assistant **links it as a sub-process** instead of rewriting it (see *Connecting processes to each other*).
+
+## Task forms
+
+A human activity can carry a **form**, defined at design time with a reusable **form builder** and filled in by whoever carries out the task. The same builder defines the **start form** of the process.
+
+### Field types
+
+| Type | Notes |
+|---|---|
+| Text · long text · number · date | |
+| Yes/no | Leaving it unticked **is** answering "no": the variable is created with a negative value |
+| Dropdown | A static list, **or** options pulled dynamically from an **External Datasource** (SQL or REST, configured in the admin *External Datasources* page) mapping two result columns to value and label |
+| User picker | Used, among other things, to assign a task to the person named in a field |
+| **Attachment** | One or more files uploaded by whoever carries out the task — see below |
+
+Every field can carry an optional **help line**, shown under the label to whoever fills it in: use it to say *what* that data is expected to be, without lengthening the label.
+
+### Attachment fields
+
+When a step of a process consists of **producing a document** — a site-survey report, a photo, a signed quote — an **Attachment** field keeps that document inside the process instead of sending it by email. The uploaded files become **process variables** like any other data, so the following steps find them among the upstream data and download them.
+
+- It is added like any other field, and can be made **mandatory**: the task cannot be completed until there is at least one file.
+- **Upload happens on choosing the file**, not on completing the task, so a task left half-done keeps the files already uploaded. Each file can reach **50 MB**, and while the task is in your charge you can remove the wrong ones.
+- **The following steps see them as a variable**: add that variable among the upstream data of another task's form and the files appear with name, size and a download button.
+- **Download links are generated on demand** and are short-lived. The process keeps the reference to the file, not an address that expires, so an attachment uploaded today is still downloadable weeks later.
+- Every organization has its own space, and every file belongs to its process instance: a reference pointing at another case's instance is not served.
+- In the process **start form** the field stays read-only, with a note: the instance does not exist yet, so there is no case to attach the file to.
+
+### Configuring the form
+
+The **Configure form** window has the list of fields on the left, in the order the form will appear, and the detail of the **selected field only** on the right, one control per cell.
+
+- **Order** — rows move up and down with two arrows, both the fields to fill in and the variables taken from previous steps. The order in the editor is the order the form is presented in.
+- **Recognizable variables** — wherever a variable is picked, its name appears in brackets next to its label ("Notes (insertion-note)"), which is what tells apart three fields all labelled "Notes" on different steps. It applies to the form's upstream data, to the mapping between a process and a sub-process, and to assigning a task to a user taken from a field.
+- **Context fields** — the label of a field coming from an upstream step can be rewritten; its key stays read-only, because that is the link to the variable.
+- A field that fails validation is **selected automatically**, so the error is corrected where it is read. *Preview* shows the form as whoever fills it in will see it.
 
 ## Connecting processes to each other
 

@@ -32,6 +32,8 @@ You can write the tools yourself in advanced mode, but the intended path is the 
 
 Each verb you describe becomes one tool. The tool **description** is what the agent reads to decide whether to call it, so it is worth a clear sentence rather than a label.
 
+Along with the tools, the Buddy writes the server's **suggested prompt for agents**: when to call which tool and in what order, the parameters easy to get wrong, how to read the responses, and what that server does not cover. It is the moment it knows those tools better than anyone — it has just designed them. The proposed text appears in the builder and stays editable before publishing, like the tools; delete it if you do not want it, since the field is optional. What that prompt then does when the server is connected to an agent is described in [[Administrator-Guide]] → *Suggested prompt for agents*.
+
 ## What a declarative server cannot do
 
 The Buddy will refuse cases outside this matrix rather than produce a tool that fails at runtime — but it is useful to know the boundary before you plan an integration.
@@ -74,6 +76,8 @@ Two consequences worth knowing:
 **Publish** registers the server among the available MCP servers. From there you assign it to an agent exactly like any other MCP server, from the agent's knowledge.
 
 Publishing also issues a **key** dedicated to that server: it is what the platform uses to authenticate to its own gateway. You do not need to handle it — it is stored hashed and can be rotated by publishing again.
+
+Publishing also registers the **suggested prompt for agents** with the server, and republishing realigns it to what is in the builder.
 
 Editing a published server and saving does **not** re-publish it: publish again when you want the change to reach the agents.
 
