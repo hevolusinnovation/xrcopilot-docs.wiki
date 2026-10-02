@@ -151,6 +151,44 @@ from scratch. A confirmation names the orchestrator and states what the copy doe
 
 Review the name, the agents of each step and the publishing of the endpoints before activating it.
 
+## Exporting and importing between companies
+
+An orchestrator built in one company can be **exported** and **imported** into another, instead of
+being redrawn step by step. Both sides are for the company's **administrators**.
+
+**Exporting.** The **Export** button in the editor header opens a window where you choose who can
+see the package:
+
+- **Companies** and **Users** — one Company ID or User ID per line. Leave both empty to keep the
+  package visible only to your own company.
+- **Publish the files too** — copies the files of the knowledge profiles and of the orchestrator
+  with the package, so whoever imports it can bring them along.
+
+**No credential leaves the company.** Authentication, headers and query strings are removed from
+webhooks, credential-bearing keys from providers, and approval recipients, connections, MCP servers
+and AI endpoints are not exported. Every omission becomes a **warning**, shown to whoever exports
+and kept with the package. JavaScript steps are exported with their script as it is: if a script
+contains data of your company, that data travels with it.
+
+**Importing.** Packages exported for you or your company are listed in **Orchestrator imports**, in
+the Administration group, with their origin. **Import** opens a guided procedure that asks what to
+bring:
+
+- **Orchestrator only** — agent steps arrive without their agent, with templates and mappings
+  intact, ready to be connected to agents of the destination in the editor.
+- **Orchestrator, agents and their knowledge profiles** — in a **new topic** or an **existing**
+  one (to which agents are only added). Profiles are created empty and inactive, or with their
+  files when the package published them. Agents are created **inactive** and use the destination's
+  default AI endpoints, never the source's.
+
+Human Approval steps ask who approves them — the emails of users of the destination company — since
+their recipients do not travel with the package.
+
+The imported orchestrator is always **new and inactive**. A name already in use is never
+overwritten — the procedure proposes a free one — and if a step of the import fails, whatever had
+already been created is rolled back. When it finishes, the procedure lists what it created and what
+was left empty to set up again, and opens the orchestrator in the editor.
+
 ## Activating and deleting
 
 The **Active / Inactive** switch in the header governs the orchestrator itself; an endpoint has its

@@ -170,7 +170,8 @@ OrchestrationResult result = await client.Orchestrators.ExecuteAndWaitAsync(
     ct: cts.Token);
 
 Console.WriteLine($"Status={result.Status} Success={result.Success}");
-Console.WriteLine(result.FinalOutput);
+// FinalOutput, or the last SendMessage text when the orchestrator ends with one.
+Console.WriteLine(result.GetEffectiveFinalOutput());
 ```
 
 For finer control you can drive the lifecycle yourself — `StartExecutionAsync` to dispatch, then `StreamExecutionAsync` (an `IAsyncEnumerable<OrchestrationEvent>`) to consume events, or `GetExecutionStatusAsync` to poll the terminal result after a disconnect.

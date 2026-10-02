@@ -18,6 +18,7 @@
 - [Integration Templates](Integration-Templates)
 - [Authenticated Embed](Authenticated-Embed)
 - [Microsoft Agent 365](Microsoft-Agent-365)
+- [Microsoft Teams Notifications](Microsoft-Teams-Notifications)
 
 **No-code Builders**
 - [MCP Builder](MCP-Builder)

@@ -28,7 +28,7 @@ Open a process and use the visual **designer** to build the BPMN 2.0 diagram; th
 | Element | What to configure |
 |---|---|
 | **Human activity** | The **business role** (lane) it's assigned to, and an optional **form** to fill in |
-| **AI-assisted activity** | The AI pre-fills the step, then a person reviews and confirms |
+| **AI-assisted activity** | The AI pre-fills the step, then a person reviews and confirms (see *Human + AI activities*) |
 | **Automated activity** | The **Agent Task** the engine runs without human intervention |
 | **Exclusive / parallel gateways** | Exclusive = one branch chosen by condition; parallel = fork into multiple branches |
 | **Lanes** | Mapped to **business roles** (see below) |
@@ -101,6 +101,23 @@ The **Configure form** window has the list of fields on the left, in the order t
 - **Context fields** — the label of a field coming from an upstream step can be rewritten; its key stays read-only, because that is the link to the variable.
 - A field that fails validation is **selected automatically**, so the error is corrected where it is read. *Preview* shows the form as whoever fills it in will see it.
 
+## Human + AI activities
+
+An AI-assisted activity — **Human + AI** in the designer's *Performer* field — pairs an **Agent Task** with a person. By default the Agent Task runs as soon as the flow reaches the activity, and the task opens with its form fields **already filled in** from the agent's answer: the person reviews, corrects and completes. The agent's full answer also stays available in the case as `aiOutput`.
+
+- **On an orchestrator** — when the Agent Task runs an orchestrator, the fields are filled in from the output of the orchestration's **last agent**, as they are with a single agent.
+- **Values that do not fit are dropped** — a value unsuitable for its field (an option outside the list, an invalid date) is discarded and the field stays empty for the person to fill in.
+- **Generated documents** — when the agent produces a file (for example a Word document from a template), the task shows it under **Generated documents** with a download link. The file is a process variable like the generated text.
+
+### Interactive Human + AI activities
+
+An activity can instead be marked **Interactive** (a checkbox in the properties panel, shown only when the performer is *Human + AI*, and off by default — processes already published do not change). The Agent Task is then **not** run automatically: the process creates the task straight away, and whoever takes it works with the agent or orchestrator of the Agent Task in a chat next to the form.
+
+- **The chat starts once the task is taken** — until then the task says *Take the task to start the chat with the assistant*. The chat is available only to whoever has the task in charge, and it opens by itself with the Agent Task's **Input Template**, resolved on the case data.
+- **Every answer updates the form** — the fields are filled in again from each answer, and the person reviews, corrects and completes as usual. A value the person asks for explicitly in the chat ("use a firm tone") enters the field even when the agent's answer does not repeat it.
+- **Agents and orchestrators** — it works with a single agent and with an orchestrator, including the questions the orchestrator asks during the turn. The final answer stays available in the case as `aiOutput`, as with the automatic run.
+- **Reloading the page restarts the conversation** from the beginning.
+
 ## Connecting processes to each other
 
 A published process can be called as a **sub-process** by other processes, so a procedure shared by several flows is designed and maintained once. In the designer, add a task, change its type to **Call Activity**, and the properties panel asks for three things: the **called process**, an **input mapping** and an **output mapping**. When the flow reaches that step the sub-process starts, the calling process waits, and it resumes when the sub-process finishes.
@@ -121,6 +138,10 @@ Process lanes use a dedicated **business role** entity (managed at `/business-ro
 
 A human activity can also be **assigned to a specific user chosen by the process itself**, instead of relying only on a business role. An upstream human task captures a user through a **user-picker** form field, and a downstream human activity is configured (in the designer's properties panel) to be assigned to the user held in that variable — so, for example, a manager can decide in-flow who executes the next step. The nominated person then finds the task directly in their **My Tasks** (exclusive assignment); if the variable is empty at run time, the activity falls back to its business-role lane as a pool. This works for human and AI-assisted activities (an automated activity has no assignee).
 
+## Task notifications
+
+Whoever has to carry out a task — the assigned user, or the members of the activity's business role — is notified by **email** when the task is created or reassigned, and when the task goes past its lead-time threshold the process owners and the assignee receive a reminder (see *Performance and lead time*). With the **Microsoft Teams** integration enabled for your company, the same tasks arrive as **cards in Teams** that update themselves as the task is taken, completed, cancelled or reassigned, with email kept as the fallback for anyone Teams cannot reach. See [[Microsoft-Teams-Notifications]].
+
 ## Starting process instances
 
 | Method | How it works |
@@ -140,6 +161,8 @@ The **Process Instances** page (`/process-instances`, role `process-operator`) s
 - a **live diagram** with active nodes highlighted, updated in real time;
 - a full event **timeline** for each instance;
 - **audited interventions** — cancel, retry an activity, edit the case data, reassign a work item — each recorded with who, when and what.
+
+**Open tasks follow their instance.** When an instance is cancelled or times out, when a sub-process is terminated, or when an activity is retried, the human tasks of the affected steps are **cancelled** with it, and trying to complete a cancelled task returns an error. Deleting a process definition also cancels its running instances and their tasks.
 
 Where a process calls another one, the two executions are **navigable in both directions**: the calling instance's timeline links to the sub-process instance it started, and the sub-process detail carries a link back to the instance that started it.
 

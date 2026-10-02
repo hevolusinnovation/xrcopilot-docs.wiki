@@ -844,8 +844,21 @@ public class OrchestrationResult
     public bool IsPausedForUserInteraction { get; set; }
     public UserInteractionRequest? PendingUserInteraction { get; set; }
     public string? OrchestrationState { get; set; }
+    public List<string> IntermediateMessages { get; set; }                               // messages of Start / SendMessage steps
+    public List<OrchestrationIntermediateMessage> IntermediateMessagesRich { get; set; } // same, with the files forwarded from the preceding step
+
+    // FinalOutput if present, otherwise the last intermediate message.
+    public string? GetEffectiveFinalOutput();
+}
+
+public class OrchestrationIntermediateMessage
+{
+    public string Text { get; set; }
+    public List<AgentTaskGeneratedFile>? Files { get; set; }
 }
 ```
+
+When an orchestrator's answer is produced by a `SendMessage` step, `FinalOutput` is left empty and the answer is the last intermediate message. Use `GetEffectiveFinalOutput()` to read "the answer" regardless of which step produced it. These members are available in the .NET SDK.
 
 ### OrchestrationStatus (enum)
 

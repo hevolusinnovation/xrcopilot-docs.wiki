@@ -92,6 +92,20 @@ From that moment the **main answer** of the organization's agents goes through t
 
 Nothing forces the choice: without an endpoint of your own, the Claude models work on the platform's shared configuration, and the difference is who is billed.
 
+### Authenticating AI endpoints
+
+The details window of an AI endpoint (**Endpoints** page) has an **Authentication** field for endpoints of type **Azure Foundry** and **Azure OpenAI**, with two choices:
+
+| Mode | How the platform authenticates | What you enter |
+|---|---|---|
+| **API key** | With the key of the resource | The **API key** field |
+| **Managed Identity (Entra)** | With the identity of the XRCopilot service, through Microsoft Entra ID | Nothing: the key field is hidden, and no key is stored or sent |
+
+- The field is **not offered** where the service does not support it — direct Anthropic, Search and Content Understanding endpoints — and those stay on API key.
+- **Existing endpoints stay on API key**: nothing changes until you switch one to Managed Identity.
+- With Managed Identity the service's identity must have access to the AI resource; agree this with Hevolus before switching an endpoint.
+- The **Knowledge Graph** follows the endpoint's mode, so profiles can be activated on an endpoint using Managed Identity as well.
+
 ### When a model is no longer available
 
 `grok-4-fast-reasoning` and `DeepSeek-R1` have been **removed from the list**: their deployments are retired, and anyone picking them got an error. The removal is deliberately conservative — a model still referenced by an agent or orchestrator endpoint is left in place rather than deleted, because deleting it would take that endpoint out of the configuration.

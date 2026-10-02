@@ -18,6 +18,8 @@ XRCopilot is Hevolus Innovation's multi-tenant AI agent platform. Users can buil
 
 **Microsoft Agent 365** — XRCopilot agents can be surfaced inside Microsoft 365 and Teams through the Agent 365 Bridge integration, letting users chat with them directly from Teams.
 
+**Microsoft Teams Notifications** — Process tasks reach the people who have to carry them out as cards in Microsoft Teams, updated in place as the task is taken, completed, cancelled or reassigned, with email as the fallback. See [[Microsoft-Teams-Notifications]].
+
 **MCP Integrations** — Agents can be connected to Model Context Protocol (MCP) servers to extend their tool and data access. An MCP server can also be **created from a description**, with no code to write or host: see [[MCP-Builder]].
 
 **App Builder** — Build a web application that uses XRCopilot by describing it in words: an assistant writes the code while a live preview updates beside the conversation, and the project can be exported as a ready-to-publish package. Available in preview, enabled per organization. See [[App-Builder]]. *Powered by Claude*.
@@ -41,6 +43,7 @@ XRCopilot is Hevolus Innovation's multi-tenant AI agent platform. Users can buil
 | [[Webhooks-Agent-Tasks]] · [[Webhooks-Connections-Action-Steps]] | Webhook integration |
 | [[Integration-Templates]] | Ready-made integration templates |
 | [[Microsoft-Agent-365]] | Using XRCopilot agents in Microsoft 365 / Teams |
+| [[Microsoft-Teams-Notifications]] | Process task notifications as Microsoft Teams cards |
 | [[MCP-Builder]] | Create an MCP server by describing it, with no code |
 | [[App-Builder]] | Build a web app on XRCopilot by describing it |
 | [[Business-Process-Management]] | Model, run and monitor BPMN 2.0 processes |
