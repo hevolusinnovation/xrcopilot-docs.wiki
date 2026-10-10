@@ -74,6 +74,8 @@ This is deliberate: the model you choose serves the **agent's answer**, which is
 
 If you have tuned temperature to make an agent more or less creative and want that control, check it against the model in use: the field is shown for every model, but only the models that accept it react to it.
 
+Since v4.0.0 every answer **reasons**, at a depth the platform chooses by type of work, and on a model that reasons the agent's temperature does not apply. The agent's reasoning-effort setting is likewise ignored: the depth is no longer configured per agent.
+
 ### Using your own Anthropic account
 
 An organization with its own contract with Anthropic can have **its agents' answers served by its own account**, with its own key and its own billing, instead of the platform's shared configuration.

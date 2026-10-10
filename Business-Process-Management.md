@@ -39,6 +39,8 @@ Open a process and use the visual **designer** to build the BPMN 2.0 diagram; th
 
 **Gateway conditions** — on an **exclusive** gateway, each outgoing flow can carry a condition (**variable**, **operator** — equals / not equals / greater / less / ≥ / ≤ / exists — and **value**), with one branch optionally marked as the **default (else)**. The engine evaluates them and routes the token to the matching branch; the condition is shown as a label on the arrow.
 
+Two elements are joined by **one arrow at most**: the designer refuses a second arrow between the same two elements, and saving discards any duplicate. Two overlapping arrows used to start the next step twice; processes already published with such a duplicate now start it once.
+
 A definition is **versioned**: saving overwrites the single working draft, and a new published version is created only when you publish.
 
 ## Creating a process with the Process Buddy
@@ -92,6 +94,15 @@ When a step of a process consists of **producing a document** — a site-survey 
 - Every organization has its own space, and every file belongs to its process instance: a reference pointing at another case's instance is not served.
 - In the process **start form** the field stays read-only, with a note: the instance does not exist yet, so there is no case to attach the file to.
 
+### Attachments for the AI agent
+
+A step whose work is done by an agent — **Automated** or **Human + AI** — can pass that agent the files uploaded in the attachment fields of the **earlier activities** of the same case, so the agent can read a report, check an invoice or summarise a contract. Turn on **Share attachments with the agent** in the step's properties panel; it is off by default, so published processes do not change.
+
+- The agent receives **every** attachment uploaded so far in the case, and reads it like a file attached in a chat: text, PDF, Office documents and images.
+- In an automatic step the files reach the Agent Task started by the process; in an **interactive** Human + AI step they are already in the task's chat from its first message.
+- The agent only sees the files of its own process instance.
+- The option takes effect on the cases started after the process is published with it: tasks created earlier do not have it.
+
 ### Configuring the form
 
 The **Configure form** window has the list of fields on the left, in the order the form will appear, and the detail of the **selected field only** on the right, one control per cell.
@@ -117,6 +128,7 @@ An activity can instead be marked **Interactive** (a checkbox in the properties 
 - **Every answer updates the form** — the fields are filled in again from each answer, and the person reviews, corrects and completes as usual. A value the person asks for explicitly in the chat ("use a firm tone") enters the field even when the agent's answer does not repeat it.
 - **Agents and orchestrators** — it works with a single agent and with an orchestrator, including the questions the orchestrator asks during the turn. The final answer stays available in the case as `aiOutput`, as with the automatic run.
 - **Reloading the page restarts the conversation** from the beginning.
+- **Attachments** — with *Share attachments with the agent* on, the chat starts with the files uploaded in the earlier activities already available to the agent (see *Attachments for the AI agent*).
 
 ## Connecting processes to each other
 

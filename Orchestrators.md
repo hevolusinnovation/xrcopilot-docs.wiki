@@ -39,6 +39,27 @@ A brand-new orchestrator is created with the **Create Orchestrator** button at t
 page; the save icon in the header stays disabled until it exists. Navigating away from an unsaved
 new orchestrator asks whether to save it first.
 
+### Creating an orchestrator with AI
+
+An orchestrator can also be created by **describing** the flow to automate. **Create with AI** — in
+the orchestrator list, in the toolbar of a new orchestrator and on the empty canvas, next to
+*Design the orchestrator with AI* — opens a chat with an assistant, the Orchestrator Buddy, that asks
+one question at a time about steps, decisions, approvals and agents, summarises, and with
+**Generate the orchestrator** creates it together with the new agents it needs.
+
+- For every step the assistant proposes a suitable existing agent or creates a new one, writing its
+  instructions, in the topic you choose.
+- It supports single and grouped agents, conditions, switches, questions to the user, human
+  approvals and messages. Action steps (email, webhook, script) and the agents' knowledge are added
+  afterwards in the editor.
+- The orchestrator and the new agents are created **inactive**: a summary says which agents to
+  activate before the orchestrator. A name already in use is never overwritten.
+- If something is wrong, the assistant corrects it by itself and sends the flow again, without
+  asking you to read technical configuration.
+- It creates new orchestrators only: it does not change existing ones and does not create the
+  orchestrator's chat endpoint. The proposed welcome message is reported in the summary, to set in
+  the editor.
+
 ## The step palette
 
 **Add node** opens the palette. Ten step types are available:

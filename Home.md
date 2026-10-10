@@ -8,6 +8,8 @@ XRCopilot is Hevolus Innovation's multi-tenant AI agent platform. Users can buil
 
 **Workflow Orchestrators** — Multi-agent workflows that coordinate several agents and steps to complete a higher-level task, including human-in-the-loop approval steps that pause the workflow until a person approves or rejects — by email link (no login required) or from the portal's approvals page.
 
+**Agent Hub** — An app for the people who *use* agents rather than configure them: at `/hub`, installable on phones and desktops (PWA), it gathers the agents and orchestrators each user can use, the process tasks that concern them and the approvals waiting for their decision, with a switch to move to the full portal.
+
 **Business Process Management (Processes)** — Model, run and monitor long-lived, *stateful* business processes following the **BPMN 2.0** standard, with a visual designer, human / AI-assisted / automated steps, gateways, role-based lanes, forms, live monitoring and performance dashboards. Available as a separately licensed module. See [[Business-Process-Management]].
 
 **Knowledge & RAG** — Organize your content into topics and folders, upload files, and have them indexed so agents can ground their answers in your own knowledge base.
@@ -26,7 +28,7 @@ XRCopilot is Hevolus Innovation's multi-tenant AI agent platform. Users can buil
 
 **Developer keys** — Read-only credentials that let an external code editor read your organization's configuration — agents, topics, orchestrations, embeddable endpoints and the SDK documentation — through the XRCopilot MCP server. See [[Administrator-Guide]] → *Developer keys*.
 
-**Chat & XR Experiences** — Agents and orchestrators can be consumed through the web app's chat interface — including a debug mode to inspect each step of the backend pipeline — or through Extended Reality endpoints (3D Avatar, 3D Model, Human Avatar) via the integration with Hevolus' XR platform **H-Verse**. See the [[User-Manuals]] for the end-user experience.
+**Chat & XR Experiences** — Agents and orchestrators can be consumed through the web app's chat interface — including a debug mode to inspect each step of the backend pipeline, and a real-time **voice conversation** with agents on the endpoints where it is enabled — or through Extended Reality endpoints (3D Avatar, 3D Model, Human Avatar) via the integration with Hevolus' XR platform **H-Verse**. See the [[User-Manuals]] for the end-user experience.
 
 **Real-Time Updates** — Long-running operations (skill execution, file indexing, knowledge-graph and orchestration updates) report progress and results in real time via SignalR.
 
