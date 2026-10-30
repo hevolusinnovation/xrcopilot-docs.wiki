@@ -14,6 +14,8 @@ XRCopilot is Hevolus Innovation's multi-tenant AI agent platform. Users can buil
 
 **Knowledge & RAG** — Organize your content into topics and folders, upload files, and have them indexed so agents can ground their answers in your own knowledge base.
 
+**Agent Governance** — Every action an agent takes outside the platform (MCP tool and skill calls, emails, webhooks, scripts) is checked against the tenant's rules and written to a tamper-evident log. Each tenant chooses its mode — Off, Observe or Enforce — and manages rulebooks (GDPR, AI Act, OWASP, SOC 2, CIS), agent records and suspensions from the **Governance** menu. See [[Administrator-Guide]] → *Agent governance*.
+
 **Agent Tasks** — Define automated agent tasks with input, policy and output-action configuration, including scheduled (cron-based) execution.
 
 **A2A Protocol** — Interoperability with the Agent-to-Agent (A2A) protocol in both directions: agents and orchestrators can be published as A2A endpoints for external A2A-capable clients to consume, and an agent can call external A2A agents as tools of its own during a conversation.

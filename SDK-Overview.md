@@ -596,6 +596,7 @@ public class CompletionLog
     public List<PipeStep> Steps { get; set; }                          // pipeline steps (intent, search, etc.)
     public List<RagChunkInjection> RagChunksInjected { get; set; }     // EnableLogs only
     public List<KgChunkInjection>  KgChunksInjected  { get; set; }     // EnableLogs only
+    public List<KnowledgeGraphCitation> KgCitations { get; set; }      // EnableLogs only (v4.1.0)
     public List<MemoryInjection>   MemoriesInjected  { get; set; }     // EnableLogs only
     public int? RagChunkCount { get; set; }                            // always populated
     public int? KgChunkCount  { get; set; }                            // always populated
@@ -621,6 +622,18 @@ public class KgChunkInjection
     public string Description { get; set; }
 }
 
+public class KnowledgeGraphCitation                                  // v4.1.0
+{
+    public string ProfileId { get; set; }                            // knowledge profile the source belongs to
+    public string FileName { get; set; }                             // source file, as ingested
+    public int PageNumber { get; set; }                              // 0 when the source is not paginated
+    public string TextSnippet { get; set; }                          // short snippet of the cited passage
+    public string NodeName { get; set; }                             // graph entity the citation backs
+    public string DocumentId { get; set; }
+    public string ChunkId { get; set; }
+    public double Confidence { get; set; }
+}
+
 public class MemoryInjection
 {
     public Guid? MemoryId { get; set; }
@@ -640,6 +653,8 @@ public class PromptTruncationInfo
     public string ModelName { get; set; }
 }
 ```
+
+`KgCitations` (`kgCitations` in JSON, `kg_citations` in Python) lists the sources the Knowledge Graph used for the answer: up to 12, in a stable order. The agent is instructed to cite only these. In JavaScript the field is part of the `CompletionLog` schema of the OpenAPI definition.
 
 > **Behaviour change in 2.2.1:** the `SearchTopK` value on the agent now controls **both** the Azure Search chunks-per-profile and the Knowledge Graph chunks-per-profile. Previously the KG path was hardcoded to 10. Agents with `SearchTopK` unset (legacy default) will use 3 chunks/profile on KG queries. Set `SearchTopK` to 15 or 30 to restore or exceed the legacy KG breadth.
 

@@ -20,9 +20,10 @@ New to the platform? Start with [[Getting-Started]] for authentication and your 
 8. [Agent-to-Agent (A2A) Interoperability](#agent-to-agent-a2a-interoperability)
 9. [Embedded Chat — Authenticated Identity](#embedded-chat--authenticated-identity)
 10. [Developer keys](#developer-keys)
-11. [Common Choices & Recommendations](#common-choices--recommendations)
-12. [Troubleshooting](#troubleshooting)
-13. [Related Documents](#related-documents)
+11. [Agent governance](#agent-governance)
+12. [Common Choices & Recommendations](#common-choices--recommendations)
+13. [Troubleshooting](#troubleshooting)
+14. [Related Documents](#related-documents)
 
 ---
 
@@ -659,6 +660,93 @@ when one has to go.
   never in a repository.
 - It grants **no** write access and **no** access to conversations or knowledge-base content — only
   to the configuration listed above.
+
+---
+
+## Agent governance
+
+### What it does
+
+Governance checks every action an agent takes **outside the platform** against a set of rules, and
+writes the outcome to a log in which any tampering shows (each entry is chained to the previous one by
+a hash). The governed actions are:
+
+- a call to an MCP tool or to a skill while the agent is reasoning;
+- an email, a webhook or a script sent by an orchestrator or by an Agent Task.
+
+Governance never slows down or interrupts an answer: if an evaluation fails, the action goes ahead and
+the error is logged.
+
+### Choosing the mode
+
+Each tenant chooses its own mode from **Governance › Dashboard**:
+
+| Mode | What happens |
+|---|---|
+| **Off** | The default. Nothing is evaluated and nothing is logged. |
+| **Observe** | Rules are evaluated and the log records what they would have done; nothing is blocked. |
+| **Enforce** | A rule that denies stops the action. |
+
+A good rollout is to start in **Observe**, read the log for a while, and move to **Enforce** once the
+rules deny only what they should. The Dashboard also sets how long the log is kept, from **180 to
+3,650 days**.
+
+### The governance owner
+
+From the Dashboard the tenant can name a **governance owner** among its administrators. The owner
+receives by email the rules that deny (also those that would have denied in Observe mode), approvals,
+warnings and settings changes. Notices can be **All** (the default), **Denies only** or **Off**; the
+same rule on the same agent is reported at most once every 15 minutes. Governance settings can be
+changed only by a tenant administrator or by the owner.
+
+### Policy — rules and rulebooks
+
+**Governance › Policy** has three tabs:
+
+- **Rules** — every rule that applies to the tenant's agents, each written as a sentence and with its
+  own switch. **Hevolus rules** apply to every agent until they are switched off; they cannot be
+  edited, but **Duplicate and complete** creates a tenant copy with the values they need (for example
+  the domains an agent may write to), which replaces the original. Tenant rules are written in an
+  editor whose values are validated by the platform, never executed as text.
+- **Rulebooks** — Hevolus rulebooks group rules by topic (communication scope, network egress) and by
+  regulation (GDPR, AI Act, OWASP, SOC 2, CIS); a tenant can write its own, for all agents or for some.
+- **Agent records** — see below.
+
+Nothing takes effect until the changes are **published**, and every published version is immutable.
+
+### Agent records
+
+For each agent the record shows what the administrator declares (purpose, accountable person,
+classification, vendor alternative) next to what the platform reads from the agent (model, provider,
+knowledge, MCP servers, A2A agents, skills, autonomy, and the rules that cover it). From here you can:
+
+- **Suspend / Resume** an agent, with a reason. A suspended agent cannot perform governed actions, in
+  Observe mode too. A suspension can be tested without stopping anything.
+- **Confirm review**. Any later change to model, instructions, knowledge, connectors, skills, A2A,
+  autonomy or classification marks the agent *to review*, with the list of differences.
+
+Agents that talk to people without declaring they are an AI are flagged (AI Act, art. 50(1)).
+
+### The log and its export
+
+**Governance › Log** lists every decision with operation, outcome, rule and tool duration. The log
+never contains arguments in clear text or keys: only a `sha256:` fingerprint of the arguments.
+
+The log can be exported in four formats, through a download link valid for **15 minutes**:
+
+| Format | Use it for |
+|---|---|
+| **JSON Lines** | Archiving, and verifying the hash chain |
+| **CloudEvents 1.0** | SIEM tools (Microsoft Sentinel, Splunk, Elastic): one field mapping, the same for every CloudEvents source |
+| **CSV** | Spreadsheets |
+| **Microsoft Sentinel** | One JSON array of records with fixed columns and the time in `TimeGenerated`: the sample for creating a Log Analytics custom table (Direct Ingest) and the body of the Logs Ingestion API, sent in parts of at most 1 MB |
+
+The hash chain cannot be verified on the CSV and Sentinel files, because their columns are renamed;
+the SHA-256 in the export manifest still guarantees the integrity of the whole file.
+
+### Availability
+
+The **Governance** menu is visible to tenant administrators.
 
 ---
 
