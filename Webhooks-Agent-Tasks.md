@@ -508,6 +508,7 @@ Configuration for outbound result delivery to your system.
 | `queryParams` | object | No | `null` | Key/value query string pairs (also templated) |
 | `auth` | object | No | `null` | Structured authentication: `{ type: "none"\|"bearer"\|"basic"\|"header", secretValue, username?, headerName? }`. Secrets encrypted at rest. |
 | `expectedStatusRange` | string | No | `"200-299"` | Allowed status codes; failures outside this range trigger retry |
+| `skipWhen` | object | No | `null` | Skip this delivery when the agent's answer matches: `{ "equals": "..." }` (whole answer, trimmed) or `{ "contains": "..." }`, case-insensitive. A skipped delivery is not retried and is logged as `skipped` |
 
 ### Email Output Configuration
 
@@ -528,6 +529,9 @@ Alternative output delivery via email.
 | `subject` | string | No | Auto-generated | Subject line (supports `{{taskName}}`, `{{status}}`, `{{date}}` placeholders) |
 | `includeFiles` | boolean | No | `true` | Include generated files as download links |
 | `bodyFormat` | string | No | `html` | Body format: `html` or `text` |
+| `skipWhen` | object | No | `null` | Skip this email when the agent's answer matches: `{ "equals": "..." }` or `{ "contains": "..." }`, as for webhooks |
+
+Use `skipWhen` for agents that check a source at intervals and have nothing to report on most runs: for example, an agent instructed to answer exactly `NOTHING` when it finds nothing, with `"skipWhen": { "equals": "NOTHING" }` on its email and webhook actions. Test deliveries sent from the Agent Task page always go out, without the rule.
 
 ---
 
@@ -560,7 +564,7 @@ Each output action delivery (email, webhook) is tracked:
 |-------|-------------|
 | `executionId` | Cross-reference with execution log |
 | `actionType` | `Email` or `Webhook` |
-| `status` | `delivered`, `failed`, `retrying` |
+| `status` | `delivered`, `failed`, `retrying`, `skipped` (the `skipWhen` rule matched) |
 | `attemptNumber` | Delivery attempt number (1-based) |
 | `error` | Error details (for failed deliveries) |
 | `deliveredAt` | Successful delivery timestamp |

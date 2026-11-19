@@ -292,7 +292,7 @@ The Agent Service manages AI agents and conversations.
 | `ChatAsync` | Send chat message (returns the assistant response) | `prompt` |
 | `StartChatAsync` | Dispatch a chat message fire-and-forget (returns an acknowledgement; poll history for the result) | `prompt` |
 | `GetConversationHistoryAsync` | Get conversation history | `companyId`, `topicId`, `agentId`, `conversationId`, `messages` |
-| `UploadTempFileAsync` | Upload temporary file | `stream`, `companyId`, `topicId`, `agentId`, `conversationId`, `fileName` |
+| `UploadTempFileAsync` | Upload temporary file (optional `language` of the conversation: a recording is transcribed in it) | `stream`, `companyId`, `topicId`, `agentId`, `conversationId`, `fileName`, `language` (optional) |
 | `GetTempFilesStatusAsync` | Get temp-file analysis status | `companyId`, `topicId`, `agentId`, `conversationId` |
 | `DeleteTempFileAsync` | Delete temporary file | `companyId`, `topicId`, `agentId`, `conversationId`, `fileName` |
 | `SubmitFeedbackAsync` *(v2.2.1)* | Submit a thumbs-up / thumbs-down (+ optional comment) on a single chat response | `feedback` |

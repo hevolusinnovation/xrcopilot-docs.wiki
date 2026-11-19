@@ -17,6 +17,7 @@ Once the license is active, access within the Processes group is role-based:
 | **Process Categories** — the process/task taxonomy | `/process-categories` | `process-manager` |
 | **Business Roles** — organizational roles used by process lanes | `/business-roles` | `process-manager` |
 | **Process Performance** — planned-vs-actual dashboards | `/process-performance` | `process-manager` |
+| **Process KPIs** — KPI boards, baseline and value of a process | `/process-kpi` | `process-manager` (every board and action); a process **owner** sees the boards of their processes, read-only plus **Confirm** |
 | **Process Instances** — live monitoring and interventions | `/process-instances` | `process-operator` |
 
 > A user's roles are resolved **server-side** — the worklist only shows the work items for the roles a user actually holds.
@@ -188,6 +189,20 @@ The **Process Performance** dashboards (`/process-performance`, role `process-ma
 - **lead time** — from creation to closure.
 
 A configurable maximum **lead-time threshold** per activity triggers an **email alert** to the process **owners** (a process can have multiple owners) when an activity stalls. The dashboard offers a per-process view (execution, lead time, variance, **efficiency %**) and an aggregated view by process or category. The planned duration can be manually overridden (audited).
+
+## Process KPIs and value
+
+The **Process KPIs** page (`/process-kpi`) measures what a process delivers. For a process you define a **KPI board**: a set of indicators, each with a target, a method and a source. You then measure a **baseline** — the process as it is run today, typically by hand — and compare it with one or more later **measurements** of the agent-assisted process. For each indicator the board shows baseline, period, change and outcome against the target, with the trend over time.
+
+- **Indicators** — catalog indicators computed by the platform (hands-on time per case, lead time, cases handled, rework, human correction rate of AI drafts), indicators derived from a case variable, or declared indicators.
+- **Baseline sources** — instances run in the platform, external cases imported from CSV, or an aggregate value supplied by the customer, marked as such. A baseline needs at least 5 cases by default (configurable on the board).
+- **Freeze and confirm** — baselines and measurements are frozen, so their numbers no longer change. Indicators, targets and baseline are confirmed by a process **owner**; after confirmation they are immutable, and changing them means opening a **New revision**.
+- **Exclusions** — a platform instance of the measurement can be excluded only with a written reason, and exclusions stay visible. **Show cases** lists the cases of a measurement with the value of each indicator.
+- **Value** — hours freed are always computed. Economic equivalent, operating cost (including the agents' token usage) and net value appear only when an hourly cost is declared on the board, and are presented as scenario estimates on parameters declared by the customer.
+- **Evidence document** — from a frozen baseline or measurement you can download a Word value report (indicators, hours freed, method, exclusions, owner confirmation and every case), in Italian or English.
+- **KPI Buddy** — **Create with AI** and **Review with AI** on this page, and **Measure with AI** in the process editor, open an assistant that interviews you and proposes indicators, targets and baseline cohort as a draft board. It never freezes or confirms, and never enters economic parameters you did not give.
+
+A blueprint can also create the draft board of a process with its `kpi` section.
 
 ## Categorization and governance
 
