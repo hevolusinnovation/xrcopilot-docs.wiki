@@ -100,6 +100,8 @@ Beyond its own configuration, a step has a few settings worth knowing:
 | **Allow file upload** | Off by default. When on, the user can attach a file while the step is paused asking for input, and that file is available to later steps. |
 | **Input mapping / Output mapping** | Which variables enter the step, and which of its results are published back into the workflow context under names the following steps can use. |
 
+When an orchestrator is run by an Agent Task, the workflow context starts with the task's resolved input as `{{input}}`, so any step can read it as it is. See [[Webhooks-Agent-Tasks]] → *Template Variables*.
+
 ## Validation — what blocks a save
 
 Saving validates the whole workflow and refuses it if anything below is wrong. The messages name the

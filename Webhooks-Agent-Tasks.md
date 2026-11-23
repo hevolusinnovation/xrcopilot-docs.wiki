@@ -225,6 +225,10 @@ Generate a monthly report for customer Acme Corp in department sales.
 
 > **Note:** Webhook payload values take precedence over static variables with the same key.
 
+#### The task input inside an orchestrator
+
+When the Agent Task runs an orchestrator, the resolved input is also available to every step of the workflow as the `{{input}}` variable. A step can pass it on unchanged — for example to a skill that renders a long text into a document — without a first step where a model copies it into a variable. The variable exists only when the resolved input is not empty, and only in runs started by an Agent Task: orchestrations started from the chat are unchanged. See [[Orchestrators]].
+
 ### Event Batching
 
 The webhook supports an optional **batch accumulation window**. When `batchWindowSeconds > 0`, multiple events received within the window are accumulated and executed together as a single agent invocation.
