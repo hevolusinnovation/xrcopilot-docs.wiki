@@ -181,6 +181,8 @@ Where a process calls another one, the two executions are **navigable in both di
 
 The process filter and the process picker on this page both accept **typing to filter**, which helps once a tenant has many published processes.
 
+**Export to Excel.** Process managers can download the instances of a process as an Excel file with **Export**: the dialog asks for the process and a status (or all statuses). Each row is an instance — title, status, start and completion dates, who started it (the user's email, or «Started automatically» for webhooks and Agent Tasks) and process version — followed by one column per form field, with the field label as header; attachment fields show the file name. If no instance matches, the dialog says so instead of downloading an empty file. An export holds up to 10,000 instances.
+
 ## Performance and lead time
 
 The **Process Performance** dashboards (`/process-performance`, role `process-manager`) compare each activity's **planned** duration (configured on the activity) with its **actual** duration, distinguishing:

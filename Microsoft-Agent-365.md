@@ -13,6 +13,8 @@ The Bridge connects the two sides:
 
 **Conversation continuity.** Each Teams conversation is mapped to an XRCopilot conversation, so context is preserved across messages within the same chat.
 
+**Chats served by an orchestrator.** A Teams deployment can be answered by an orchestrator of your tenant instead of a single agent. In that case the person writing from Teams is recognized as an XRCopilot user of the deployment's company, and the conversation, the orchestrator run and anything it starts — for example a business process started by a chat tool, with that process's start roles — carry that user. A sender who is not a user of that company gets a clear message and nothing runs. When the orchestrator asks a question («Shall I open the case like this?»), the next message from the same user answers it and resumes that run instead of starting a new one.
+
 ## What you can do
 
 - **Chat with your XRCopilot agents from Microsoft Teams** — ask questions and get answers grounded in your own knowledge base, without leaving Teams.

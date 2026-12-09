@@ -150,8 +150,11 @@ After the agent finishes, the platform dispatches one or more output actions:
 | **Email** | Sends an email to one or more recipients with the agent's response (and any generated files) |
 | **Webhook** | Sends an HTTP request to your endpoint, with the result in the body |
 | **Inbox** | Drops the result into the user's in-app inbox (no external delivery) |
+| **Knowledge** | Saves the agent's response as a file of a knowledge profile of the same tenant and indexes it, with no human step. The file name accepts `{{date}}` and `{{datetime}}`, and a file with the same name is replaced. Currently set through a blueprint |
 
 You can configure multiple output actions on the same task (e.g., email *and* webhook).
+
+**Do not send when.** An email or webhook output can be skipped when the agent's response matches a rule: in the editor, **Do not send when** offers *The response is exactly* or *The response contains* a text (case and surrounding spaces are ignored; an empty text means always send). A skipped delivery is not retried and is labelled as skipped in the delivery log; the **Output deliveries** card of the monitoring tab counts delivered, failed, retrying and skipped deliveries. The same rule is `skipWhen` in [[Webhooks-Agent-Tasks]].
 
 ### Webhook output configuration
 

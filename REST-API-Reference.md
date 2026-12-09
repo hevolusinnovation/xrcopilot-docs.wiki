@@ -1397,6 +1397,7 @@ POST /orchestrations/resume/{interactionId}
 | Status | Reason |
 |-------|--------|
 | 400 | Missing/invalid `orchestrationState`, malformed JSON, or `userResponse.requestId` doesn't match the path `interactionId` |
+| 409 | The run is not waiting for this answer; nothing was changed. Body: `{ "error": "run-ended" }` when the run completed, failed or was cancelled, `{ "error": "already-answered" }` when the question was already answered or the run now asks something else. Treat it as final and read the current state with *Get Execution Status* |
 
 ---
 
