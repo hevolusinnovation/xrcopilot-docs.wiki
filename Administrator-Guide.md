@@ -109,6 +109,27 @@ The details window of an AI endpoint (**Endpoints** page) has an **Authenticatio
 - With Managed Identity the service's identity must have access to the AI resource; agree this with Hevolus before switching an endpoint.
 - The **Knowledge Graph** follows the endpoint's mode, so profiles can be activated on an endpoint using Managed Identity as well.
 
+### Open-weight models in your own network
+
+An organization can have its agents answered by an **open-weight model served in its own network**, for example with **Ollama** or **vLLM**, through an AI endpoint of type `OpenAICompatible`. The model server must speak the OpenAI-compatible protocol (`GET /v1/models`, `POST /v1/chat/completions` with tool calling).
+
+**How the platform reaches it.** Only through an **Azure Relay Hybrid Connection** dedicated to your organization: you install Microsoft's free *Hybrid Connection Manager* on a machine of your network, and it opens an encrypted **outbound** connection on port 443. No inbound port is opened and the model server is never published on the internet. An `OpenAICompatible` endpoint pointing to any other address — a public `https` URL included — is rejected, and a connection is bound to its organization, so no other tenant can configure an endpoint that uses it.
+
+**What runs on your model:**
+
+| Function | On your model? |
+|---|---|
+| The agent's answer, tool calls (MCP, actions) included | Yes |
+| Recognizing what the user is asking (intent) | Yes |
+| Support calls: filters, relevance, rephrasing, summaries, translations | Yes |
+| Document indexing and search, image analysis, transcription | No, they stay on the platform |
+
+The decision model that picks the processing path at each message, the platform's skills, the Knowledge Graph, document reading, real-time voice and image or video generation also stay on the platform. This setup moves answer generation onto your hardware, but it does **not** guarantee that no data reaches the platform's AI services. If your server does not answer, the agent returns an error: there is no automatic fallback to cloud models.
+
+**Activation.** Ask Hevolus, through your contact, giving the host name and port of the model server, the chat model id (as returned by `/v1/models`), optionally a smaller model for the support calls and the maximum answer time (5 to 3,600 seconds). Hevolus creates the Hybrid Connection, sends you its connection string over a secure channel, configures the endpoint once the Hybrid Connection Manager is connected, and runs a **probe** that checks the available models and that the chat model performs a tool call. Activating a new Hybrid Connection requires a planned restart of the services, so allow a few working days.
+
+**Assignment.** The endpoint applies only to the agents it is assigned to. Agents without it keep answering with the cloud models, which makes it easy to try the on-premises model on a test agent first.
+
 ### When a model is no longer available
 
 `grok-4-fast-reasoning` and `DeepSeek-R1` have been **removed from the list**: their deployments are retired, and anyone picking them got an error. The removal is deliberately conservative — a model still referenced by an agent or orchestrator endpoint is left in place rather than deleted, because deleting it would take that endpoint out of the configuration.
@@ -675,7 +696,12 @@ writes the outcome to a log in which any tampering shows (each entry is chained 
 a hash). The governed actions are:
 
 - a call to an MCP tool or to a skill while the agent is reasoning;
-- an email, a webhook or a script sent by an orchestrator or by an Agent Task.
+- an email, a webhook or a script sent by an orchestrator or by an Agent Task;
+- what an agent's answer loads from the network when it is shown — images, media and frames — and
+  from which hosts. In **Observe** every host is loaded and the decision is logged; in **Enforce** a
+  denied host is not loaded, and the answer is shown without it. The platform's own storage is always
+  allowed, and the log records the host, the kind of content and the agent, never the full address. A
+  Hevolus rulebook on the content of answers groups the rules for this.
 
 Governance never slows down or interrupts an answer: if an evaluation fails, the action goes ahead and
 the error is logged.
