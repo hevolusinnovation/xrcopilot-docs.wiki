@@ -31,18 +31,48 @@ Open a process and use the visual **designer** to build the BPMN 2.0 diagram; th
 | **Human activity** | The **business role** (lane) it's assigned to, and an optional **form** to fill in |
 | **AI-assisted activity** | The AI pre-fills the step, then a person reviews and confirms (see *Human + AI activities*) |
 | **Automated activity** | The **Agent Task** the engine runs without human intervention |
-| **Exclusive / parallel gateways** | Exclusive = one branch chosen by condition; parallel = fork into multiple branches |
+| **Exclusive / parallel gateways** | Exclusive = one branch chosen by condition (split), or alternative branches joined back (merge); parallel = fork into multiple branches (split only) |
 | **Lanes** | Mapped to **business roles** (see below) |
 | **Call Activity** | Another **published** process, run as a sub-process of this one (see *Connecting processes to each other*) |
-| **Start / End events** | Process entry and exit |
+| **Start / End events** | Process entry and exit; a **Message Start** is started only by another process (see *Starting another process*) |
+| **Timer boundary event** | A maximum time on a task or Call Activity: when it expires the flow leaves from the timer (see *Timers on activities*) |
+| **Message Throw** | Starts another process and carries on without waiting (see *Starting another process*) |
 
 **Forms** are defined at design time with a reusable **form builder**, shared by the start form and by every human activity — field types, attachments and the editor itself are covered under *Task forms* below.
 
-**Gateway conditions** — on an **exclusive** gateway, each outgoing flow can carry a condition (**variable**, **operator** — equals / not equals / greater / less / ≥ / ≤ / exists — and **value**), with one branch optionally marked as the **default (else)**. The engine evaluates them and routes the token to the matching branch; the condition is shown as a label on the arrow.
+**Gateway conditions** — on an **exclusive** gateway, each outgoing flow can carry a condition (**variable**, **operator** — equals / not equals / greater / less / ≥ / ≤ / exists — and **value**), with one branch marked as the **default (else)**, which a split requires. The engine takes the first branch whose condition is true, otherwise the default branch; the condition is shown as a label on the arrow. An exclusive gateway with several incoming arrows and one outgoing arrow **merges** alternative branches, and that outgoing arrow cannot have a condition.
 
 Two elements are joined by **one arrow at most**: the designer refuses a second arrow between the same two elements, and saving discards any duplicate. Two overlapping arrows used to start the next step twice; processes already published with such a duplicate now start it once.
 
 A definition is **versioned**: saving overwrites the single working draft, and a new published version is created only when you publish.
+
+### Timers on activities (timer boundary events)
+
+A task or a Call Activity can carry a **timer boundary event**, as BPMN 2.0 defines it. Drag an intermediate event onto the **border** of the task so that it attaches to it, then pick **Timer boundary event** (interrupting) or **Timer boundary event (non-interrupting)** from the wrench menu — the entries are in English in every language. In the properties panel set:
+
+- **Duration** — a number (minimum 1) and a unit among **Minutes**, **Hours**, **Days**, stored as an ISO 8601 duration (`PT30M`, `PT4H`, `P2D`). An imported file may hold compound durations such as `P1DT2H`: only days, hours, minutes and seconds are accepted, and the duration must be greater than zero;
+- **Interrupts the activity** — on: when the timer fires the activity is cancelled and the flow leaves through the timer; off: the activity keeps running and the timer starts a parallel branch.
+
+Draw **exactly one** arrow out of the timer and none into it; its branch must end on an End like any other. Saving refuses a timer that breaks these rules, with a message naming it.
+
+At runtime the due time is computed when the step starts (start time + duration, in calendar time, nights and holidays included); if the step is repeated with **Retry**, it restarts from the new start. If the step finishes first, the timer does not fire, and each timer fires at most once per run of the step.
+
+- **Interrupting** — the step is interrupted and the flow follows the timer: a person's task is cancelled, a sub-process started by a Call Activity is cancelled; an agent already running is not stopped, but its result, if it arrives later, is only recorded in the history and does not change the instance data.
+- **Non-interrupting** — the step carries on and the timer branch starts in parallel, for example a reminder.
+
+The instance page lists the **Pending timers** with their due time, and the history records **Timer fired** and **Activity interrupted by the timer**. If the scheduled signal of a timer is lost, a periodic check every 5 minutes fires timers that are more than 5 minutes overdue.
+
+### Starting another process (Message Throw / Message Start)
+
+A **Message Throw** (created from the wrench menu of an intermediate event) starts another process and lets the current one **carry on at once**, without waiting. In its panel choose the **Process to start** — a published process, other than the current one, that has a **Message Start** — and the **input mapping** of the variables to pass, in the same format as for the Call Activity.
+
+The started process is not a child: cancelling or completing one does not affect the other. It runs in the same organization, inherits the title of the instance that started it, and in its history the start is attributed to **System**, as for a webhook start; both histories record **Started by another process**, with a link to the other instance. If the start fails (target not published or without a Message Start, maximum depth exceeded), the sending process records **Process start failed** with the reason and carries on.
+
+A **Message Start** (created from the wrench menu of a Start) has no start form. A process can have at most one, on its own or together with a plain Start. A process with only a Message Start cannot be started by hand: it is not listed among the startable processes. A Call Activity, instead, requires the called process to have a plain Start.
+
+### BPMN constructs not supported yet
+
+The editor offers only what the engine executes; the following constructs are hidden, and saving or importing a diagram that contains them is refused with a message naming the element: start events other than plain and Message Start; typed end events; catching intermediate events, and throwing ones other than the Message Throw; boundary events other than the duration timer; inclusive, complex and event-based gateways; parallel joins; send, receive, script, business rule and manual tasks; loop and multi-instance markers; embedded sub-processes and transactions (use a Call Activity or a Message Throw); data objects and data stores; message flows between pools; native BPMN conditions on flows (use the flow condition panel).
 
 ## Creating a process with the Process Buddy
 
@@ -163,6 +193,8 @@ Whoever has to carry out a task — the assigned user, or the members of the act
 | **New instance (UI)** | From the monitoring page, pick a startable process, fill the start form, and start it |
 | **External webhook** | A process can expose an inbound webhook (reachable through the public API gateway) secured by a one-time **`X-Api-Key`**; the request payload becomes the initial case data. Create / regenerate the key / delete it from the process detail — the key is shown only once. See [[Webhooks-Agent-Tasks]]. |
 
+A process whose published version has a **Message Start** is started from it by the external webhook and by a mail start; a process with only a Message Start cannot be started from the UI (see *Starting another process*).
+
 **Per-process start permissions** are configured via business roles: administrators can always start; if no role is configured the `process-operator` decides; otherwise role membership applies. (The external webhook bypasses this check.)
 
 > The external start webhook **is reachable through the public API gateway**: `POST https://apim-hipexr-prod-italynorth.azure-api.net/api/lab-public/hooks/process/{hookId}`, with the same two-header authentication as Agent Task webhooks (`Ocp-Apim-Subscription-Key` + `X-Api-Key`). See [[Webhooks-Agent-Tasks]] → *Starting a Process via Webhook* for the full HTTP reference.
@@ -191,6 +223,8 @@ The **Process Performance** dashboards (`/process-performance`, role `process-ma
 - **lead time** — from creation to closure.
 
 A configurable maximum **lead-time threshold** per activity triggers an **email alert** to the process **owners** (a process can have multiple owners) when an activity stalls. The dashboard offers a per-process view (execution, lead time, variance, **efficiency %**) and an aggregated view by process or category. The planned duration can be manually overridden (audited).
+
+A step cut short by an **interrupting timer** is recorded with the outcome *Interrupted*: it counts as a breach of the planned lead time, but it is left out of the averages. The per-activity table shows the **Interrupted** and **Over expected lead time** counts next to the samples.
 
 ## Process KPIs and value
 

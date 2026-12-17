@@ -126,9 +126,22 @@ An organization can have its agents answered by an **open-weight model served in
 
 The decision model that picks the processing path at each message, the platform's skills, the Knowledge Graph, document reading, real-time voice and image or video generation also stay on the platform. This setup moves answer generation onto your hardware, but it does **not** guarantee that no data reaches the platform's AI services. If your server does not answer, the agent returns an error: there is no automatic fallback to cloud models.
 
-**Activation.** Ask Hevolus, through your contact, giving the host name and port of the model server, the chat model id (as returned by `/v1/models`), optionally a smaller model for the support calls and the maximum answer time (5 to 3,600 seconds). Hevolus creates the Hybrid Connection, sends you its connection string over a secure channel, configures the endpoint once the Hybrid Connection Manager is connected, and runs a **probe** that checks the available models and that the chat model performs a tool call. Activating a new Hybrid Connection requires a planned restart of the services, so allow a few working days.
+**Step 1 — enable the host with Hevolus.** Enabling the host is a platform setting managed by Hevolus: tell them the organization whose agents will use the model, the **host name** the machine running Hybrid Connection Manager uses to reach the model server (an internal name is fine), and the server's **port** and protocol. The connection string that Hybrid Connection Manager needs is a secret: keep it like a password. A new host takes effect after a planned restart of the services. Until a host is enabled for your organization, the `OpenAICompatible` type is not offered in the endpoint dialog, and an endpoint whose address is not an enabled host of your organization is rejected.
 
-**Assignment.** The endpoint applies only to the agents it is assigned to. Agents without it keep answering with the cloud models, which makes it easy to try the on-premises model on a test agent first.
+**Step 2 — create the endpoint.** In **Administration > Endpoints**, create an endpoint of type `OpenAICompatible` and fill in:
+
+| Field | What to enter |
+|---|---|
+| **URL** | The server address with its port, for example `http://host:11434`; the host must be one of those enabled for your organization, which the dialog lists under the field |
+| **Functions** | **Chat (agent answer)**, **Intent recognition**, **Support calls**: at least one; each function can be served by only one endpoint of your organization |
+| **Chat model** | The exact model id, as `/v1/models` returns it |
+| **Model for support calls** (optional) | A smaller, faster model; if empty, the chat model is used |
+| **Maximum answer time (seconds)** | From 5 to 3,600, default 300: the maximum wait for each attempt of a call |
+| **Bearer key** (optional) | Only if your server, or a proxy in front of it, requires it; it is stored encrypted and never shown again |
+
+After saving, reopen the endpoint and press **Verify**: it lists the available models and checks that the chat model performs a tool call. A warning means agents on this endpoint will not be able to use MCP tools, actions or orchestrations; on very slow hardware the check may time out even though the server works.
+
+**Step 3 — assign the endpoint to agents.** The endpoint applies only to the agents it is assigned to: the **Assign to agents** icon in the Endpoints list opens a dialog where you tick the agents, grouped by topic. Agents without it keep answering with the cloud models, which makes it easy to try the on-premises model on a test agent first; untick them to go back.
 
 ### When a model is no longer available
 
